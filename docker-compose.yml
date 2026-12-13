@@ -1,0 +1,28 @@
+# NOT RUN in the development environment (no Docker available): a starting point to review.
+# Secrets are mounted from the host, never baked into the image:
+#   python scripts/pki_init.py  and  python scripts/vault_init.py  on the host first.
+services:
+  app:
+    build: .
+    environment:
+      PHARMATRUST_IDENTITY_DB_URL: sqlite:////srv/pharmatrust/data/identity.db
+      PHARMATRUST_TEMPLATE_DB_URL: sqlite:////srv/pharmatrust/data/templates.db
+      PHARMATRUST_AUDIT_DB_URL: sqlite:////srv/pharmatrust/data/audit.db
+      PHARMATRUST_MES_DB_URL: sqlite:////srv/pharmatrust/data/mes.db
+      PHARMATRUST_PKI_DB_URL: sqlite:////srv/pharmatrust/data/pki.db
+      PHARMATRUST_VAULT_DB_URL: sqlite:////srv/pharmatrust/data/vault.db
+      PHARMATRUST_FACE_MODEL_DIR: /srv/pharmatrust/models/buffalo_sc
+    volumes:
+      - ./pki/out/online:/srv/pharmatrust/pki/online:ro
+      - ./secrets:/srv/pharmatrust/secrets:ro
+      - ./models:/srv/pharmatrust/models:ro
+      - appdata:/srv/pharmatrust/data
+  edge:
+    image: caddy:2
+    ports: ["443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./pki/out/online/root.crt:/etc/pharmatrust/pki/ca.pem:ro
+    depends_on: [app]
+volumes:
+  appdata:

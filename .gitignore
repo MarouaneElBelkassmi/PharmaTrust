@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Secrets and keys (hard rule 5): never committed
+.env
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.crl
+*.srl
+pki/out/
+secrets/
+
+# Biometric data (hard rules 1 and 2): datasets and raw captures never committed
+datasets/
+data/
+*.bmp
+*.tif
+*.tiff
+*.wav
+evaluation/raw/
+
+# Lab mode database
+lab.db
+*.sqlite
+*.sqlite3
+
+# Superpowers workspace
+.superpowers/
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
+
+# Model weights (downloaded by scripts/download_models.py, non-commercial research licence)
+models/
