@@ -1,0 +1,65 @@
+{
+  "synthetic": true,
+  "banner": "SYNTHETIC PIPELINE CHECK: NOT BIOMETRIC PERFORMANCE: synthetic ridge images, baseline matcher",
+  "fingers": 24,
+  "minutiae_per_image_mean": 15.444444444444445,
+  "fingerprint": {
+    "eer": 0.05495169082125605,
+    "eer_threshold": 0.06923076923076923,
+    "n_genuine": 72,
+    "n_impostor": 276,
+    "operating_points": [
+      {
+        "far_target": 0.01,
+        "threshold": 0.145748987854251,
+        "far": 0.007246376811594203,
+        "far_ci": [
+          0.0008787777488155591,
+          0.025929812134176788
+        ],
+        "frr": 0.20833333333333334,
+        "frr_ci": [
+          0.1215512029078083,
+          0.32022951112937176
+        ],
+        "n_genuine": 72,
+        "n_impostor": 276,
+        "measurable": false
+      },
+      {
+        "far_target": 0.001,
+        "threshold": 0.15789473684210525,
+        "far": 0.0036231884057971015,
+        "far_ci": [
+          9.172698117206251e-05,
+          0.02002071581660861
+        ],
+        "frr": 0.2361111111111111,
+        "frr_ci": [
+          0.1439660636454073,
+          0.3509000340129239
+        ],
+        "n_genuine": 72,
+        "n_impostor": 276,
+        "measurable": false
+      },
+      {
+        "far_target": 0.0001,
+        "threshold": 0.15789473684210525,
+        "far": 0.0036231884057971015,
+        "far_ci": [
+          9.172698117206251e-05,
+          0.02002071581660861
+        ],
+        "frr": 0.2361111111111111,
+        "frr_ci": [
+          0.1439660636454073,
+          0.3509000340129239
+        ],
+        "n_genuine": 72,
+        "n_impostor": 276,
+        "measurable": false
+      }
+    ]
+  }
+}

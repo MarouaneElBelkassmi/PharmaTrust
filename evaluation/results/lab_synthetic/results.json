@@ -1,0 +1,111 @@
+{
+  "synthetic": true,
+  "banner": "SYNTHETIC PIPELINE CHECK: NOT BIOMETRIC PERFORMANCE: random unit vectors, 1:N lab experiment",
+  "threshold_far_1pct": 0.46131014187876823,
+  "rows": [
+    {
+      "gallery_size": 2,
+      "n_mate_searches": 2,
+      "n_nonmate_searches": 2,
+      "rank1_identification_rate": 1.0,
+      "false_identification_rate": 0.0,
+      "non_identification_rate": 0.0,
+      "correct_above_threshold_rate": 1.0,
+      "fnir": 0.0,
+      "far_1to1": 0.0,
+      "frr_1to1": 0.0,
+      "expected_fpir_from_far": 0.0
+    },
+    {
+      "gallery_size": 4,
+      "n_mate_searches": 4,
+      "n_nonmate_searches": 4,
+      "rank1_identification_rate": 1.0,
+      "false_identification_rate": 0.0,
+      "non_identification_rate": 0.25,
+      "correct_above_threshold_rate": 0.75,
+      "fnir": 0.25,
+      "far_1to1": 0.0,
+      "frr_1to1": 0.25,
+      "expected_fpir_from_far": 0.0
+    },
+    {
+      "gallery_size": 8,
+      "n_mate_searches": 8,
+      "n_nonmate_searches": 8,
+      "rank1_identification_rate": 1.0,
+      "false_identification_rate": 0.0,
+      "non_identification_rate": 0.125,
+      "correct_above_threshold_rate": 0.875,
+      "fnir": 0.125,
+      "far_1to1": 0.0,
+      "frr_1to1": 0.125,
+      "expected_fpir_from_far": 0.0
+    },
+    {
+      "gallery_size": 16,
+      "n_mate_searches": 16,
+      "n_nonmate_searches": 16,
+      "rank1_identification_rate": 1.0,
+      "false_identification_rate": 0.125,
+      "non_identification_rate": 0.0625,
+      "correct_above_threshold_rate": 0.9375,
+      "fnir": 0.0625,
+      "far_1to1": 0.01171875,
+      "frr_1to1": 0.0625,
+      "expected_fpir_from_far": 0.17188835111005718
+    },
+    {
+      "gallery_size": 32,
+      "n_mate_searches": 32,
+      "n_nonmate_searches": 32,
+      "rank1_identification_rate": 1.0,
+      "false_identification_rate": 0.34375,
+      "non_identification_rate": 0.03125,
+      "correct_above_threshold_rate": 0.96875,
+      "fnir": 0.03125,
+      "far_1to1": 0.01171875,
+      "frr_1to1": 0.03125,
+      "expected_fpir_from_far": 0.3142310969727802
+    },
+    {
+      "gallery_size": 64,
+      "n_mate_searches": 64,
+      "n_nonmate_searches": 64,
+      "rank1_identification_rate": 1.0,
+      "false_identification_rate": 0.5,
+      "non_identification_rate": 0.015625,
+      "correct_above_threshold_rate": 0.984375,
+      "fnir": 0.015625,
+      "far_1to1": 0.009521484375,
+      "frr_1to1": 0.015625,
+      "expected_fpir_from_far": 0.45789448795855336
+    },
+    {
+      "gallery_size": 128,
+      "n_mate_searches": 128,
+      "n_nonmate_searches": 128,
+      "rank1_identification_rate": 0.96875,
+      "false_identification_rate": 0.7890625,
+      "non_identification_rate": 0.0,
+      "correct_above_threshold_rate": 0.96875,
+      "fnir": 0.03125,
+      "far_1to1": 0.0118408203125,
+      "frr_1to1": 0.0078125,
+      "expected_fpir_from_far": 0.7823070269607141
+    },
+    {
+      "gallery_size": 256,
+      "n_mate_searches": 256,
+      "n_nonmate_searches": 256,
+      "rank1_identification_rate": 0.97265625,
+      "false_identification_rate": 0.9609375,
+      "non_identification_rate": 0.0,
+      "correct_above_threshold_rate": 0.97265625,
+      "fnir": 0.02734375,
+      "far_1to1": 0.01031494140625,
+      "frr_1to1": 0.0078125,
+      "expected_fpir_from_far": 0.9296546312426601
+    }
+  ]
+}

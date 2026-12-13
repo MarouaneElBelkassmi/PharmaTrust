@@ -1,0 +1,185 @@
+{
+  "synthetic": true,
+  "banner": "SYNTHETIC PIPELINE CHECK: NOT BIOMETRIC PERFORMANCE: scores drawn from Gaussians (d'=3 face, d'=2 fingerprint)",
+  "face": {
+    "eer": 0.06774999999999999,
+    "eer_threshold": 1.5096211154228414,
+    "n_genuine": 20000,
+    "n_impostor": 20000,
+    "operating_points": [
+      {
+        "far_target": 0.01,
+        "threshold": 2.364955607848391,
+        "far": 0.01,
+        "far_ci": [
+          0.008667639013454015,
+          0.01147754762619855
+        ],
+        "frr": 0.2604,
+        "frr_ci": [
+          0.25432809419300967,
+          0.26654162585720104
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": true
+      },
+      {
+        "far_target": 0.001,
+        "threshold": 3.0733503376776574,
+        "far": 0.001,
+        "far_ci": [
+          0.0006109296061736065,
+          0.0015439984673203263
+        ],
+        "frr": 0.5312,
+        "frr_ci": [
+          0.5242548698360358,
+          0.5381360573403926
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": true
+      },
+      {
+        "far_target": 0.0001,
+        "threshold": 4.087923070821299,
+        "far": 0.0001,
+        "far_ci": [
+          1.2110693365417039e-05,
+          0.0003611872030449162
+        ],
+        "frr": 0.8567,
+        "frr_ci": [
+          0.8517672568739052,
+          0.861528807242082
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": false
+      }
+    ]
+  },
+  "fingerprint": {
+    "eer": 0.15695000000000003,
+    "eer_threshold": 1.0018217076959302,
+    "n_genuine": 20000,
+    "n_impostor": 20000,
+    "operating_points": [
+      {
+        "far_target": 0.01,
+        "threshold": 2.387040495006356,
+        "far": 0.01,
+        "far_ci": [
+          0.008667639013454015,
+          0.01147754762619855
+        ],
+        "frr": 0.6571,
+        "frr_ci": [
+          0.6504739445822494,
+          0.6636803602827096
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": true
+      },
+      {
+        "far_target": 0.001,
+        "threshold": 3.091791956876574,
+        "far": 0.001,
+        "far_ci": [
+          0.0006109296061736065,
+          0.0015439984673203263
+        ],
+        "frr": 0.8671,
+        "frr_ci": [
+          0.8623169341314757,
+          0.8717760764164151
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": true
+      },
+      {
+        "far_target": 0.0001,
+        "threshold": 3.890842249501571,
+        "far": 0.0001,
+        "far_ci": [
+          1.2110693365417039e-05,
+          0.0003611872030449162
+        ],
+        "frr": 0.97075,
+        "frr_ci": [
+          0.9683201339644071,
+          0.9730417024603202
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": false
+      }
+    ]
+  },
+  "fusion": {
+    "eer": 0.03685000000000002,
+    "eer_threshold": 6.3729965779890945,
+    "n_genuine": 20000,
+    "n_impostor": 20000,
+    "operating_points": [
+      {
+        "far_target": 0.01,
+        "threshold": 8.345658973019406,
+        "far": 0.01,
+        "far_ci": [
+          0.008667639013454015,
+          0.01147754762619855
+        ],
+        "frr": 0.1055,
+        "frr_ci": [
+          0.10127511358774592,
+          0.10983994550700295
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": true
+      },
+      {
+        "far_target": 0.001,
+        "threshold": 11.130454259482883,
+        "far": 0.001,
+        "far_ci": [
+          0.0006109296061736065,
+          0.0015439984673203263
+        ],
+        "frr": 0.3225,
+        "frr_ci": [
+          0.3160230078382748,
+          0.3290286249732123
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": true
+      },
+      {
+        "far_target": 0.0001,
+        "threshold": 13.009860859108514,
+        "far": 0.0001,
+        "far_ci": [
+          1.2110693365417039e-05,
+          0.0003611872030449162
+        ],
+        "frr": 0.52745,
+        "frr_ci": [
+          0.5205023620695869,
+          0.5343896556071956
+        ],
+        "n_genuine": 20000,
+        "n_impostor": 20000,
+        "measurable": false
+      }
+    ]
+  },
+  "fusion_weights": [
+    2.9490698339917834,
+    1.9623616114858826
+  ]
+}
