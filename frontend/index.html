@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PharmaTrust (demo)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>PharmaTrust <small>demo: simulated MES, no real data</small></h1>
+    <div id="who">Not signed in</div>
+    <nav>
+      <button data-screen="login">Login</button>
+      <button data-screen="formula">Formula and change</button>
+      <button data-screen="approve">Approve</button>
+      <button data-screen="enrol">Enrol</button>
+      <button data-screen="events">My events</button>
+      <button data-screen="audit">Audit</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="screen-login">
+      <h2>Login with a certificate</h2>
+      <p>Choose your private key file (PKCS#8 PEM, from <code>scripts/make_user_keys.py</code>). It
+      stays in this browser: only a signature is sent.</p>
+      <label>Private key <input type="file" id="login-key" accept=".pem"></label>
+      <label>Certificate serial <input id="login-serial" autocomplete="off"></label>
+      <button id="login-go">Sign in</button>
+    </section>
+
+    <section id="screen-formula" hidden>
+      <h2>Formula and change request</h2>
+      <label>Formula <input id="formula-id" value="F-001"></label>
+      <button id="formula-load">Load</button>
+      <table id="formula-table"></table>
+      <h3>Propose a change</h3>
+      <label>Parameter <select id="change-parameter"></select></label>
+      <label>New value <input id="change-value"></label>
+      <label>Reason <input id="change-reason"></label>
+      <label>Change reference <input id="change-reference"></label>
+      <label>PIN (non-critical changes) <input id="change-pin" type="password" autocomplete="off"></label>
+      <button id="change-start">1. Start (get challenge)</button>
+      <div id="change-capture" hidden>
+        <p id="change-instruction"></p>
+        <video id="cam" autoplay playsinline width="240" muted></video>
+        <canvas id="cam-canvas" hidden></canvas>
+        <div>
+          <button id="cam-on">Camera on</button>
+          <button id="cap-face">Capture face (front)</button>
+          <button id="cap-moved">Capture face (after the head turn)</button>
+        </div>
+        <label>or face image files: <input type="file" id="file-face" accept="image/*">
+          <input type="file" id="file-moved" accept="image/*"></label>
+        <label>Fingerprint image (no sensor in this demo) <input type="file" id="file-finger" accept="image/*"></label>
+        <button id="change-submit">2. Sign and submit</button>
+      </div>
+      <pre id="change-result"></pre>
+    </section>
+
+    <section id="screen-approve" hidden>
+      <h2>Approve a change (different person)</h2>
+      <label>Change request ID <input id="approve-id"></label>
+      <label>Request hash (from the author) <input id="approve-hash"></label>
+      <button id="approve-start">1. Start</button>
+      <div id="approve-capture" hidden>
+        <p id="approve-instruction"></p>
+        <label>Face (front) <input type="file" id="approve-face" accept="image/*"></label>
+        <label>Face (after the turn) <input type="file" id="approve-moved" accept="image/*"></label>
+        <label>Fingerprint <input type="file" id="approve-finger" accept="image/*"></label>
+        <button id="approve-submit">2. Sign and approve</button>
+      </div>
+      <details>
+        <summary>Alternative method (only when biometrics cannot be used)</summary>
+        <label>Your PIN <input id="fb-pin" type="password" autocomplete="off"></label>
+        <label>Countersigner key <input type="file" id="fb-key" accept=".pem"></label>
+        <label>Countersigner certificate serial <input id="fb-serial"></label>
+        <label>Countersigner PIN <input id="fb-cpin" type="password" autocomplete="off"></label>
+        <label>Reason <input id="fb-reason"></label>
+        <button id="fb-submit">Approve without biometrics</button>
+      </details>
+      <pre id="approve-result"></pre>
+    </section>
+
+    <section id="screen-enrol" hidden>
+      <h2>Enrolment (four eyes)</h2>
+      <h3>1. Enroller: create and capture</h3>
+      <label>Employee number <input id="en-number"></label>
+      <label>Name <input id="en-name"></label>
+      <label>Function <input id="en-function"></label>
+      <label>Role <select id="en-role"><option>author</option><option>qa_approver</option>
+        <option>qp_approver</option><option>reader</option></select></label>
+      <label>Authorisation ends <input id="en-end" type="date"></label>
+      <label>PIN (6 to 12 digits) <input id="en-pin" type="password" autocomplete="off"></label>
+      <button id="en-create">Create</button>
+      <label>Subject ID <input id="en-subject"></label>
+      <label>Face <input type="file" id="en-face" accept="image/*"></label>
+      <label>Fingerprint <input type="file" id="en-finger" accept="image/*"></label>
+      <button id="en-capture">Enrol references</button>
+      <h3>2. Validator: approve or refuse</h3>
+      <label>Certificate request (CSR, PEM) <textarea id="en-csr" rows="4"></textarea></label>
+      <label>Reason <input id="en-reason"></label>
+      <button id="en-approve">Approve</button>
+      <button id="en-refuse">Refuse</button>
+      <pre id="en-result"></pre>
+    </section>
+
+    <section id="screen-events" hidden>
+      <h2>My events</h2>
+      <button id="events-load">Load</button>
+      <pre id="events-result"></pre>
+    </section>
+
+    <section id="screen-audit" hidden>
+      <h2>Audit log (auditor)</h2>
+      <button id="audit-load">Load events</button>
+      <button id="audit-verify">Verify the chain</button>
+      <pre id="audit-result"></pre>
+    </section>
+  </main>
+  <footer><pre id="log"></pre></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
