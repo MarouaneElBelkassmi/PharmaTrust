@@ -23,7 +23,7 @@ from typing import Protocol
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from sqlalchemy import inspect, select, text
+from sqlalchemy import DDL, inspect, select
 
 from app.crypto.clock import Clock
 from app.crypto.ecdsa import EcdsaSigner, b64d, b64e
@@ -121,9 +121,9 @@ class Vault:
         if "master_key_id" not in columns:
             with self.db.engine.begin() as c:
                 c.execute(
-                    text(
-                        "ALTER TABLE signing_keys ADD COLUMN master_key_id VARCHAR(32)"
-                        f" NOT NULL DEFAULT '{MASTER_KEY_ID}'"
+                    DDL(
+                        "ALTER TABLE signing_keys ADD COLUMN master_key_id VARCHAR(32) "
+                        "NOT NULL DEFAULT 'mk-1'"
                     )
                 )
 
