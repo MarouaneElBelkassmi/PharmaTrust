@@ -30,6 +30,7 @@ IS_WINDOWS = sys.platform == "win32"
 # SIDs that may read a private file on Windows besides its owner: SYSTEM and Administrators can
 # take any file anyway (like root on POSIX).
 _ROOT_EQUIVALENT_SIDS = {"S-1-5-18", "S-1-5-32-544"}
+_ROOT_EQUIVALENT_SDDL_ALIASES = {"LA"}
 _SDDL_ALIASES = {
     "SY": "S-1-5-18",
     "BA": "S-1-5-32-544",
@@ -77,6 +78,8 @@ def foreign_sids_in_sddl(sddl: str, owner_sid: str) -> list[str]:
     foreign = []
     for ace_type, trustee in _ACE.findall(dacl):
         if ace_type not in ("A", "OA"):  # deny and audit entries do not grant anything
+            continue
+        if trustee in _ROOT_EQUIVALENT_SDDL_ALIASES:
             continue
         sid = _SDDL_ALIASES.get(trustee, trustee)
         if sid != owner_sid and sid not in _ROOT_EQUIVALENT_SIDS:
