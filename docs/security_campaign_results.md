@@ -1,9 +1,9 @@
 # Security campaign results
 
-Generated 2026-11-30 16:07 UTC by `scripts/run_security_campaign.py`.
+Generated 2026-12-11 10:58 UTC by `scripts/run_security_campaign.py`.
 Every line below comes from a real run; nothing is typed by hand except the findings section.
 
-pytest -m security: 25 passed, 391 deselected in 8.50s
+pytest -m security: 25 passed, 629 deselected in 19.20s
 
 ## Required tests
 
@@ -34,17 +34,11 @@ pytest -m security: 25 passed, 391 deselected in 8.50s
 
 ```
 bandit: PASS
-    
+    [tester]	WARNING	nosec encountered (B603), but no failed test on file app\portable.py:57
 pip-audit: PASS
     No known vulnerabilities found
-gitleaks: PASS
-    
-    [90m4:07PM[0m [32mINF[0m scan completed in 465ms
-    [90m4:07PM[0m [32mINF[0m no leaks found
-semgrep: PASS
-     • Scan was limited to files tracked by git
-     • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
-    Ran 371 rules on 74 files: 0 findings.
+gitleaks: not run here (tool not available)
+semgrep: not run here (tool not available)
 ```
 
 ## Findings made by the campaign (fixed, with a regression test each)

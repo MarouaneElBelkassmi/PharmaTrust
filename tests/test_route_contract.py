@@ -32,10 +32,15 @@ PRODUCTION_ROUTES = {
     ("post", "/biometric/verify"),
     ("get", "/formulas/{formula_id}"),
     ("post", "/formulas/{formula_id}/change-requests"),
+    ("get", "/change-requests"),
     ("post", "/change-requests/{change_request_id}/approve"),
     ("post", "/change-requests/{change_request_id}/fallback-cosign"),
+    ("post", "/change-requests/{change_request_id}/fallback-authorisations"),
+    ("post", "/change-requests/{change_request_id}/fallback-requests"),
+    ("get", "/fallback-requests"),
     ("get", "/audit/events"),
     ("get", "/audit/verify"),
+    ("get", "/audit/stats"),
     ("get", "/me/events"),
 }
 

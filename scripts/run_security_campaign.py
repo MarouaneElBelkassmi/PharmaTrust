@@ -34,7 +34,9 @@ REQUIRED = {
 
 
 def run(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, **kw)  # noqa: S603  # nosec B603
+    return subprocess.run(  # noqa: S603  # nosec B603
+        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT, **kw
+    )
 
 
 def campaign() -> tuple[list[dict], str]:
@@ -98,7 +100,12 @@ def main() -> None:
     import tomllib
 
     deps.write_text(
-        "\n".join(tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"])
+        "\n".join(
+            tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+                "dependencies"
+            ]
+        ),
+        encoding="utf-8",
     )
     gitleaks = os.environ.get("GITLEAKS_BIN") or shutil.which("gitleaks")
     semgrep = os.environ.get("SEMGREP_BIN") or shutil.which("semgrep")
@@ -161,7 +168,7 @@ def main() -> None:
         "- No penetration test of the deployed TLS endpoint (no Docker here); mTLS 1.3 with the internal CA is tested"  # noqa: E501
         " in `tests/test_mtls.py`.",
     ]
-    OUT.write_text("\n".join(lines) + "\n")
+    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {OUT}")
 
 

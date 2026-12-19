@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app.portable import private_file_problem
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -33,11 +35,18 @@ def test_the_seed_script_creates_keys_formulas_and_public_images(tmp_path):
     )
     assert run.returncode == 0, run.stdout[-600:] + run.stderr[-800:]
     demo = tmp_path / "demo"
-    assert (demo / "sec_admin.key.pem").stat().st_mode & 0o077 == 0
+    key_file = demo / "sec_admin.key.json"
+    assert private_file_problem(key_file) is None and not list(demo.glob("*.key.pem"))
+    from app.crypto.keyfile import decrypt_private_key
+
+    accounts = (demo / "accounts.txt").read_text(encoding="utf-8")
+    passphrase = accounts.split("key passphrase (all demo accounts): ")[1].split()[0]
+    assert decrypt_private_key(key_file.read_text(encoding="utf-8"), passphrase)
+    assert private_file_problem(tmp_path / "pki" / "out" / "online" / "intermediate.key") is None
     assert {"face_astronaut_public_domain.png", "finger_synthetic_1.png", "accounts.txt"} <= {
         p.name for p in demo.iterdir()
     }
     assert (tmp_path / "data" / "mes.db").exists() and (
         tmp_path / "secrets" / "master.key"
     ).exists()
-    assert "sec_admin" in (demo / "accounts.txt").read_text()
+    assert "sec_admin" in (demo / "accounts.txt").read_text(encoding="utf-8")

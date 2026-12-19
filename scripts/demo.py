@@ -28,6 +28,7 @@ from tests.helpers import (  # noqa: E402
     PIN,
     TestUser,
     approve_change,
+    authorise_fallback,
     enrol_biometrics,
     make_app,
     make_csr_pem,
@@ -151,7 +152,17 @@ def main() -> None:
         approve_change(client, approver, cr, face_id=8, finger_id=8).status_code in (401, 409),
     )
     check(
-        "a screen replay is refused and the account suspended",
+        "a screen replay is refused, alerts and locks biometrics (account still active)",
+        propose_change(
+            client, author, "tablet_weight", "651", face_kwargs={"moire": 150}
+        ).status_code
+        == 401
+        and services.identity.get(author.subject_id).state == S.ACTIVE
+        and services.degraded.is_locked(author.subject_id),
+    )
+    services.clock.advance(timedelta(seconds=901))  # the lock is over, the 24 h window is not
+    check(
+        "a second screen replay within 24 h suspends the account",
         propose_change(
             client, author, "tablet_weight", "651", face_kwargs={"moire": 150}
         ).status_code
@@ -168,10 +179,15 @@ def main() -> None:
         approve_change(client, approver, cr2, face_id=77, finger_id=8)
     check("3 refusals lock biometrics", services.degraded.is_locked(approver.subject_id))
     second = make_user(app, [Role.QP_APPROVER])
-    fb = post_fallback(client, approver, second, cr2)
     check(
-        "alternative method: certificate + PIN + countersignature, marked as an exception",
-        fb.status_code == 200 and fb.json()["exception"] is True,
+        "a locked approver cannot use the alternative method on their own",
+        post_fallback(client, approver, second, cr2, authorise=False).status_code == 403,
+    )
+    granted = authorise_fallback(client, approver, cr2)
+    fb = post_fallback(client, approver, second, cr2, authorise=False)
+    check(
+        "after a sec_admin authorisation: certificate + PIN + countersignature, an exception",
+        granted.status_code == 201 and fb.status_code == 200 and fb.json()["exception"] is True,
     )
 
     print("\n4. Audit, revocation and unreadable data (R07, R27)")
@@ -180,15 +196,25 @@ def main() -> None:
         "the audit chain verifies",
         client.get(f"{API}/audit/verify", headers=auditor).json()["valid"] is True,
     )
+    from sqlalchemy.exc import DBAPIError
+
+    from app.audit.guard import drop_append_only_guard
+
+    tamper = (
+        "UPDATE audit_events SET outcome='tampered' WHERE seq=(SELECT MAX(seq)-3 FROM audit_events)"
+    )
+    try:
+        with services.audit.db.engine.begin() as c:
+            c.execute(text(tamper))
+        blocked = False
+    except DBAPIError:
+        blocked = True
+    check("the database refuses to modify an audit line (append-only)", blocked)
+    drop_append_only_guard(services.audit.db.engine)  # an attacker with owner rights
     with services.audit.db.engine.begin() as c:
-        c.execute(
-            text(
-                "UPDATE audit_events SET outcome='tampered' "
-                "WHERE seq=(SELECT MAX(seq)-3 FROM audit_events)"
-            )
-        )
+        c.execute(text(tamper))
     check(
-        "modifying one log line is detected",
+        "with the guard removed, modifying one log line is still detected",
         client.get(f"{API}/audit/verify", headers=auditor).json()["valid"] is False,
     )
     face_template = services.templates.active_template_id(approver.subject_id, Modality.FACE)

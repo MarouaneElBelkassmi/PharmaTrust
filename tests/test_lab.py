@@ -1,6 +1,7 @@
 """1:N lab experiment: separate database, public data only, never in production."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -117,7 +118,7 @@ def test_evaluate_runs_the_experiment_and_writes_a_results_file(lab_app, tmp_pat
     assert response.status_code == 202, response.text
     job = response.json()
     assert job["status"] == "done" and job["results_path"].startswith(str(tmp_path))
-    result = json.loads(open(job["results_path"]).read())
+    result = json.loads(Path(job["results_path"]).read_text(encoding="utf-8"))
     assert [r["gallery_size"] for r in result["rows"]][:3] == [2, 4, 8]
     assert "far_1to1" in result["rows"][0] and result["data"] == "lab database contents"
 

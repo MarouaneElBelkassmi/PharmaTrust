@@ -2106,6 +2106,143 @@
         }
       }
     },
+    "/api/v1/change-requests": {
+      "get": {
+        "tags": [
+          "formulas"
+        ],
+        "summary": "List Change Requests",
+        "description": "Change requests to review (approvers, auditor). Each item carries every hashed field: the\nworkstation recomputes `request_hash` and refuses to sign if it does not match.",
+        "operationId": "list_change_requests_api_v1_change_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending_approval",
+                "approved_active",
+                "applied",
+                "refused"
+              ],
+              "type": "string",
+              "default": "pending_approval",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated or authentication refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or separation-of-duty refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Illegal state transition or conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation or acquisition error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcquisitionErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Biometric service unavailable: use the alternative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not implemented yet (contract only).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/change-requests/{change_request_id}/approve": {
       "post": {
         "tags": [
@@ -2364,6 +2501,371 @@
         }
       }
     },
+    "/api/v1/change-requests/{change_request_id}/fallback-requests": {
+      "post": {
+        "tags": [
+          "formulas"
+        ],
+        "summary": "Request Fallback",
+        "description": "A locked approver asks a sec_admin for the alternative method on this request.",
+        "operationId": "request_fallback_api_v1_change_requests__change_request_id__fallback_requests_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Change Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FallbackRequestCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FallbackRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated or authentication refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or separation-of-duty refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Illegal state transition or conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation or acquisition error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcquisitionErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Biometric service unavailable: use the alternative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not implemented yet (contract only).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fallback-requests": {
+      "get": {
+        "tags": [
+          "formulas"
+        ],
+        "summary": "List Fallback Requests",
+        "description": "sec_admin: unanswered requests, with whether each approver is actually locked.",
+        "operationId": "list_fallback_requests_api_v1_fallback_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FallbackRequestPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated or authentication refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or separation-of-duty refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Illegal state transition or conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation or acquisition error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcquisitionErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Biometric service unavailable: use the alternative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not implemented yet (contract only).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/change-requests/{change_request_id}/fallback-authorisations": {
+      "post": {
+        "tags": [
+          "formulas"
+        ],
+        "summary": "Authorise Fallback",
+        "description": "sec_admin: let one LOCKED approver use the alternative method for this request, once,\nwithin 30 minutes (not needed when the biometric service itself is down).",
+        "operationId": "authorise_fallback_api_v1_change_requests__change_request_id__fallback_authorisations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Change Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FallbackAuthorisationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FallbackAuthorisationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated or authentication refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or separation-of-duty refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Illegal state transition or conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation or acquisition error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcquisitionErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Biometric service unavailable: use the alternative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not implemented yet (contract only).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit/events": {
       "get": {
         "tags": [
@@ -2527,6 +3029,113 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChainVerification"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated or authentication refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or separation-of-duty refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Illegal state transition or conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation or acquisition error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcquisitionErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Biometric service unavailable: use the alternative.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Not implemented yet (contract only).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit/stats": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit Stats",
+        "description": "Attack alerts by cause, biometric lockouts and suspensions (role: auditor).",
+        "operationId": "audit_stats_api_v1_audit_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditStats"
                 }
               }
             }
@@ -3177,6 +3786,42 @@
         ],
         "title": "AuditEventType"
       },
+      "AuditStats": {
+        "properties": {
+          "attack_alerts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Attack Alerts"
+          },
+          "alerts_by_cause": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Alerts By Cause"
+          },
+          "biometric_lockouts": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Biometric Lockouts"
+          },
+          "suspensions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Suspensions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attack_alerts",
+          "alerts_by_cause",
+          "biometric_lockouts",
+          "suspensions"
+        ],
+        "title": "AuditStats",
+        "description": "Operational counts for the auditor: no person, score or biometric data."
+      },
       "BiometricSample": {
         "properties": {
           "modality": {
@@ -3211,7 +3856,7 @@
             "type": "string",
             "minLength": 1,
             "title": "Workstation Signature",
-            "description": "User-key signature (raw r||s, base64) over 'sample|challenge_id|modality|digest', digest = SHA-256 of the image and extra frames."
+            "description": "User-key signature (raw r||s, base64) over 'sample-v2|challenge_id|modality|digest', digest = SHA-256 of the image and extra frames, each prefixed with its length on 8 bytes big-endian."
           }
         },
         "additionalProperties": false,
@@ -3358,6 +4003,30 @@
               }
             ],
             "title": "Last Checkpoint Seq"
+          },
+          "anchor_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Seq",
+            "description": "Highest event recorded in the external anchor (None: no anchor configured)."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "True when anchored events are missing from the log (tail deleted).",
+            "default": false
+          },
+          "anchor_missing": {
+            "type": "boolean",
+            "title": "Anchor Missing",
+            "description": "True when an anchor is configured but its file is gone or empty.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3405,6 +4074,12 @@
             "title": "Expires At",
             "description": "Challenge validity: 60 s after issue."
           },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Time",
+            "description": "Server clock at issue. The workstation timestamps its proof with this clock (local time + measured offset), so a wrong local clock does not refuse it."
+          },
           "liveness_instruction": {
             "anyOf": [
               {
@@ -3420,7 +4095,19 @@
               }
             ],
             "title": "Liveness Instruction",
-            "description": "Face movement challenge, set for N3 and N4 only (baseline liveness check)."
+            "description": "Face movement challenge, set for N3 and N4 only: the FIRST prompt of liveness_sequence (kept for clients that know a single prompt)."
+          },
+          "liveness_sequence": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "turn_left",
+                "turn_right"
+              ]
+            },
+            "type": "array",
+            "title": "Liveness Sequence",
+            "description": "Every head turn asked, in order (LIVENESS_PROMPTS, default 1). The face sample carries one extra frame per prompt, in this order."
           }
         },
         "additionalProperties": false,
@@ -3428,7 +4115,8 @@
         "required": [
           "challenge_id",
           "nonce_b64",
-          "expires_at"
+          "expires_at",
+          "server_time"
         ],
         "title": "ChallengeResponse"
       },
@@ -3512,6 +4200,137 @@
           "proof"
         ],
         "title": "ChangeRequestCreate"
+      },
+      "ChangeRequestDetail": {
+        "properties": {
+          "change_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Change Request Id"
+          },
+          "formula_id": {
+            "type": "string",
+            "title": "Formula Id"
+          },
+          "base_version": {
+            "type": "integer",
+            "title": "Base Version"
+          },
+          "parameter": {
+            "type": "string",
+            "title": "Parameter"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value",
+            "description": "Value in the base version, for context (not part of the hash)."
+          },
+          "new_value": {
+            "type": "string",
+            "title": "New Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "change_reference": {
+            "type": "string",
+            "title": "Change Reference"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_approval",
+              "approved_active",
+              "applied",
+              "refused"
+            ],
+            "title": "Status"
+          },
+          "request_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Request Hash",
+            "description": "Recompute it from the fields above (same canonical JSON as the proposal) and refuse to sign if it differs."
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "exception": {
+            "type": "boolean",
+            "title": "Exception",
+            "default": false
+          },
+          "proposal_assertion_jws": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Assertion Jws"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change_request_id",
+          "formula_id",
+          "base_version",
+          "parameter",
+          "current_value",
+          "new_value",
+          "unit",
+          "reason",
+          "change_reference",
+          "level",
+          "status",
+          "request_hash",
+          "author_id",
+          "created_at"
+        ],
+        "title": "ChangeRequestDetail",
+        "description": "What an approver needs to SEE and RECOMPUTE before signing: every hashed field."
+      },
+      "ChangeRequestList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeRequestDetail"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ChangeRequestList"
       },
       "ChangeRequestOut": {
         "properties": {
@@ -3685,6 +4504,62 @@
         "title": "ErrorResponse",
         "description": "Uniform error body. The same message is used whatever the cause of a refusal."
       },
+      "FallbackAuthorisationOut": {
+        "properties": {
+          "authorisation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Authorisation Id"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "change_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Change Request Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "authorisation_id",
+          "subject_id",
+          "change_request_id",
+          "expires_at"
+        ],
+        "title": "FallbackAuthorisationOut"
+      },
+      "FallbackAuthorisationRequest": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subject_id",
+          "reason"
+        ],
+        "title": "FallbackAuthorisationRequest",
+        "description": "A sec_admin allows ONE locked approver to use the alternative method for ONE request."
+      },
       "FallbackCosign": {
         "properties": {
           "signer_proof": {
@@ -3723,6 +4598,133 @@
         ],
         "title": "FallbackCosign",
         "description": "Non-biometric alternative: certificate + PIN for the signer, plus a countersignature."
+      },
+      "FallbackRequestCreate": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "FallbackRequestCreate",
+        "description": "A LOCKED approver asks a sec_admin for an exception (improvements 4.2)."
+      },
+      "FallbackRequestItem": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "change_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Change Request Id"
+          },
+          "formula_id": {
+            "type": "string",
+            "title": "Formula Id"
+          },
+          "parameter": {
+            "type": "string",
+            "title": "Parameter"
+          },
+          "new_value": {
+            "type": "string",
+            "title": "New Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id",
+            "description": "Pseudonymous ID of the approver who asks."
+          },
+          "requester_locked": {
+            "type": "boolean",
+            "title": "Requester Locked",
+            "description": "True when the approver's biometrics are locked (otherwise: no reason)."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "change_request_id",
+          "formula_id",
+          "parameter",
+          "new_value",
+          "unit",
+          "subject_id",
+          "requester_locked",
+          "reason",
+          "requested_at"
+        ],
+        "title": "FallbackRequestItem",
+        "description": "What the sec_admin needs to decide: the change, who asks, and whether they ARE locked."
+      },
+      "FallbackRequestOut": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "change_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Change Request Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "pending",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "change_request_id",
+          "status"
+        ],
+        "title": "FallbackRequestOut"
+      },
+      "FallbackRequestPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FallbackRequestItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "FallbackRequestPage"
       },
       "FormulaOut": {
         "properties": {
