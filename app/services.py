@@ -90,7 +90,12 @@ class Services:
 def _build_pki(settings: Settings, clock: Clock) -> CertificateAuthority:
     db = Database(settings.pki_db_url)
     if settings.pki_dir:
-        return CertificateAuthority.load(Path(settings.pki_dir), db, clock)
+        key_file = (
+            Path(settings.pki_intermediate_key_file) if settings.pki_intermediate_key_file else None
+        )
+        return CertificateAuthority.load(
+            Path(settings.pki_dir), db, clock, intermediate_key_file=key_file
+        )
     if settings.allow_ephemeral_keys:
         log.warning("PKI: using an EPHEMERAL CA (development only)")
         return CertificateAuthority.ephemeral(db, clock)

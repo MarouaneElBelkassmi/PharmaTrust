@@ -171,15 +171,20 @@ class CertificateAuthority:
         return cls(root, intermediate, key, db, clock)
 
     @classmethod
-    def load(cls, online_dir: Path, db: Database, clock: Clock) -> "CertificateAuthority":
+    def load(
+        cls,
+        online_dir: Path,
+        db: Database,
+        clock: Clock,
+        intermediate_key_file: Path | None = None,
+    ) -> "CertificateAuthority":
         pem = (online_dir / "root.crt").read_bytes()
         root = x509.load_pem_x509_certificate(pem)
         intermediate = x509.load_pem_x509_certificate(
             (online_dir / "intermediate.crt").read_bytes()
         )
-        key = serialization.load_pem_private_key(
-            (online_dir / "intermediate.key").read_bytes(), None
-        )
+        key_path = intermediate_key_file or online_dir / "intermediate.key"
+        key = serialization.load_pem_private_key(key_path.read_bytes(), None)
         return cls(root, intermediate, key, db, clock)
 
     @property

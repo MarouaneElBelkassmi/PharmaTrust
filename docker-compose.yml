@@ -27,7 +27,7 @@ services:
         ipv4_address: 172.28.0.10
     volumes:
       - ${PHARMATRUST_HOST_PKI:-./pki/out}/online:/srv/pharmatrust/pki/online:ro
-      # Staging only: the entrypoint copies the master key into the tmpfs below with mode 0600.
+      # Staging only: the entrypoint copies private keys into this tmpfs with mode 0600.
       - ${PHARMATRUST_HOST_SECRETS:-./secrets}:/run/pharmatrust-host-secrets:ro
       - ${PHARMATRUST_HOST_MODELS:-./models}:/srv/pharmatrust/models:ro
       - appdata:/srv/pharmatrust/data

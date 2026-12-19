@@ -1,5 +1,6 @@
 """Internal PKI: offline root, online intermediate, user and service certificates, CRL."""
 
+import shutil
 from datetime import timedelta
 from uuid import uuid4
 
@@ -13,7 +14,8 @@ from app.contracts.common import LifecycleState as S
 from app.contracts.common import Role
 from app.crypto.ecdsa import generate_private_key
 from app.main import create_app
-from app.pki.ca import CertificateAuthority, CertificateRefused, PkiError
+from app.pki.ca import CertificateAuthority, CertificateRefused, PkiError, write_hierarchy
+from app.services import _build_pki
 from tests.helpers import API, make_csr_pem, make_user, user_headers
 
 
@@ -37,6 +39,22 @@ def test_user_certificate_chains_to_intermediate_and_root(ca):
 
 def test_root_key_is_not_held_by_the_online_ca(ca):
     assert not any("root" in name and "key" in name for name in vars(ca))
+
+
+def test_pki_can_load_its_intermediate_key_from_a_private_staging_file(tmp_path, services):
+    paths = write_hierarchy(tmp_path / "pki")
+    staged_key = tmp_path / "intermediate.key"
+    shutil.copyfile(paths.online_dir / "intermediate.key", staged_key)
+    (paths.online_dir / "intermediate.key").unlink()
+    settings = Settings(
+        pki_dir=str(paths.online_dir),
+        pki_intermediate_key_file=str(staged_key),
+    )
+
+    loaded = _build_pki(settings, services.clock)
+    issued, _ = _issue(loaded)
+    certificate = x509.load_pem_x509_certificate(issued.pem.encode())
+    certificate.verify_directly_issued_by(loaded.intermediate_cert)
 
 
 def test_user_certificate_is_ecdsa_p256_valid_one_year_and_not_a_ca(ca):
