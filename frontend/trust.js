@@ -44,6 +44,47 @@ export async function importPrivateKey(pem) {
 }
 
 // WebCrypto returns the raw r||s form (64 bytes): exactly what the server expects.
+// A5: passphrase-encrypted key file (format: app/crypto/keyfile.py).
+const KEY_FILE_FORMAT = "pharmatrust-encrypted-key-v1";
+const MIN_ITERATIONS = 600000;
+
+export async function decryptKeyFile(text, passphrase) {
+  let doc;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    throw new Error("not a PharmaTrust key file");
+  }
+  if (doc.format !== KEY_FILE_FORMAT || doc.kdf !== "PBKDF2-SHA256" || doc.cipher !== "AES-256-GCM") {
+    throw new Error("not a PharmaTrust key file");
+  }
+  if (!(Number(doc.iterations) >= MIN_ITERATIONS)) throw new Error("key file protection is too weak");
+  const base = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"],
+  );
+  const aesKey = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt: b64ToBytes(doc.salt), iterations: Number(doc.iterations) },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"],
+  );
+  let der;
+  try {
+    der = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64ToBytes(doc.nonce), additionalData: new TextEncoder().encode(KEY_FILE_FORMAT) },
+      aesKey, b64ToBytes(doc.ciphertext),
+    );
+  } catch {
+    throw new Error("wrong passphrase or damaged key file");
+  }
+  return crypto.subtle.importKey(
+    "pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
+  );
+}
+
+// An encrypted .json key file (A5), or a legacy unencrypted PEM.
+export async function importKeyFile(text, passphrase) {
+  return text.trimStart().startsWith("{") ? decryptKeyFile(text, passphrase) : importPrivateKey(text);
+}
+
 export async function signB64(key, message) {
   const data = typeof message === "string" ? enc.encode(message) : message;
   return bytesToB64(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, data));
@@ -62,12 +103,23 @@ export const proposalRequestHash = (formulaId, body) =>
     change_reference: body.change_reference,
   }));
 
+// An approver signs only what they have checked: recompute the hash of a listed request.
+export const listedRequestIsAuthentic = async (item) =>
+  (await proposalRequestHash(item.formula_id, item)) === item.request_hash;
+
 export const approvalRequestHash = (changeRequestId, proposalHash) =>
   sha256Hex(canonicalJson({
     action: "approve",
     change_request_id: String(changeRequestId),
     proposal_hash: proposalHash,
   }));
+
+// Workstation clocks drift: the server refuses a proof more than 60 s away from ITS time. Each
+// challenge carries server_time, so the proof is timestamped with local time + this offset.
+export function clockOffsetMs(challenge, localNowMs = Date.now()) {
+  const server = Date.parse(challenge.server_time);
+  return Number.isFinite(server) ? server - localNowMs : 0;
+}
 
 // Proof of possession: signs  nonce|timestamp_ms|request_hash  with the user's key.
 export async function buildProof(key, serial, challenge, requestHash, nowMs = Date.now()) {
@@ -82,11 +134,18 @@ export async function buildProof(key, serial, challenge, requestHash, nowMs = Da
 }
 
 // A capture bound to the challenge and to the user's key:  sample|challenge|modality|digest.
+// Each frame is prefixed with its length on 8 bytes big-endian (app/biometric/binding.py):
+// the same bytes split differently between frames give a different digest.
 export async function buildSample(key, modality, imageB64, challengeId, extraB64 = []) {
   const parts = [imageB64, ...extraB64].map(b64ToBytes);
-  const joined = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  const joined = new Uint8Array(parts.reduce((n, p) => n + 8 + p.length, 0));
+  const view = new DataView(joined.buffer);
   let offset = 0;
-  for (const p of parts) { joined.set(p, offset); offset += p.length; }
+  for (const p of parts) {
+    view.setBigUint64(offset, BigInt(p.length));
+    joined.set(p, offset + 8);
+    offset += 8 + p.length;
+  }
   const digest = await sha256Hex(joined);
   return {
     modality,
@@ -94,6 +153,6 @@ export async function buildSample(key, modality, imageB64, challengeId, extraB64
     extra_images_b64: extraB64,
     challenge_id: challengeId,
     captured_at: new Date().toISOString(),
-    workstation_signature: await signB64(key, `sample|${challengeId}|${modality}|${digest}`),
+    workstation_signature: await signB64(key, `sample-v2|${challengeId}|${modality}|${digest}`),
   };
 }

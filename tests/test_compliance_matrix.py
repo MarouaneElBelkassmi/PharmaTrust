@@ -10,13 +10,13 @@ CITATION = re.compile(r"`([^`]+)`")
 
 
 def _test_names(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text())
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     return {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
 
 
 def _rows():
-    for line in MATRIX.read_text().splitlines():
-        if re.match(r"^\| [RS]\d+ \|", line):
+    for line in MATRIX.read_text(encoding="utf-8").splitlines():
+        if re.match(r"^\| [RSH]\d+ \|", line):
             yield line
 
 
@@ -26,7 +26,7 @@ def test_matrix_covers_the_cahier_sections():
         len([i for i in ids if i.startswith("R")]) >= 30
         and len([i for i in ids if i.startswith("S")]) >= 6
     )  # noqa: E501
-    text = MATRIX.read_text()
+    text = MATRIX.read_text(encoding="utf-8")
     for section in ("§2", "§3", "§4", "§5", "§6", "§7", "§8"):
         assert section in text, section
 
@@ -52,5 +52,5 @@ def test_every_cited_test_and_file_exists():
 
 
 def test_legal_points_are_marked_to_verify():
-    text = MATRIX.read_text().lower()
+    text = MATRIX.read_text(encoding="utf-8").lower()
     assert "cndp.ma" in text and "adala.justice.gov.ma" in text

@@ -4,122 +4,208 @@
   <meta charset="utf-8">
   <title>PharmaTrust (demo)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>PharmaTrust <small>demo: simulated MES, no real data</small></h1>
-    <div id="who">Not signed in</div>
-    <nav>
-      <button data-screen="login">Login</button>
-      <button data-screen="formula">Formula and change</button>
-      <button data-screen="approve">Approve</button>
-      <button data-screen="enrol">Enrol</button>
-      <button data-screen="events">My events</button>
-      <button data-screen="audit">Audit</button>
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false">
+          <path d="M12 2.5 4.5 5.5v5.7c0 4.6 3.1 8.7 7.5 10.3 4.4-1.6 7.5-5.7 7.5-10.3V5.5L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="m8.6 12.2 2.4 2.4 4.5-4.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1>PharmaTrust <small>demo: simulated MES, no real data</small></h1>
+      </div>
+      <div class="appbar-tools">
+        <div id="who" role="status" aria-live="polite" data-state="out">Not signed in</div>
+        <button id="lang-toggle" type="button" class="chip">Français</button>
+        <button id="logout" type="button" class="chip" hidden>Sign out</button>
+      </div>
+    </div>
+    <div id="busy" role="status" aria-live="polite"></div>
+    <nav id="tabs" class="tabs" aria-label="Screens" hidden>
+      <button data-screen="formula" data-roles="reader author qa_approver qp_approver" aria-current="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 3.5h5M10.5 3.5v5.2L5.2 17.6a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3l-5.3-8.9V3.5M8 14h8"/></svg>Formula and change</button>
+      <button data-screen="approve" data-roles="qa_approver qp_approver" aria-current="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.2 2.5 2.5 4.8-5.2"/></svg>Approve</button>
+      <button data-screen="exceptions" data-roles="sec_admin" aria-current="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4 2.8 19.5h18.4L12 4Zm0 5.5v4.5m0 2.7v.1"/></svg>Exceptions</button>
+      <button data-screen="enrol" data-roles="enroller enroll_validator" aria-current="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.6-3.7 3.2-5.7 6.5-5.7s5.9 2 6.5 5.7M19 8v6m-3-3h6"/></svg>Enrol</button>
+      <button data-screen="events" data-roles="*" aria-current="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6.5h11m-11 5.5h11m-11 5.5h11M4.5 6.5h.1m-.1 5.5h.1m-.1 5.5h.1"/></svg>My events</button>
+      <button data-screen="audit" data-roles="auditor" aria-current="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4.5 6v5.5c0 4.4 3 8.3 7.5 9.5 4.5-1.2 7.5-5.1 7.5-9.5V6L12 3Zm-3.2 9.2 2.2 2.2 4.2-4.4"/></svg>Audit</button>
     </nav>
   </header>
 
   <main>
-    <section id="screen-login">
+    <section id="screen-login" class="card narrow">
       <h2>Login with a certificate</h2>
-      <p>Choose your private key file (PKCS#8 PEM, from <code>scripts/make_user_keys.py</code>). It
-      stays in this browser: only a signature is sent.</p>
-      <label>Private key <input type="file" id="login-key" accept=".pem"></label>
-      <label>Certificate serial <input id="login-serial" autocomplete="off"></label>
-      <button id="login-go">Sign in</button>
+      <p class="lead">Choose your private key file (<code>user.key.json</code>, encrypted, from
+      <code>scripts/make_user_keys.py</code>) and type its passphrase. The key is decrypted in this
+      browser and never leaves it: only a signature is sent.</p>
+      <div class="form-grid single">
+        <label>Private key <input type="file" id="login-key" accept=".json,.pem"></label>
+        <label>Key passphrase <input id="login-passphrase" type="password" autocomplete="off"></label>
+        <label>Certificate serial <input id="login-serial" autocomplete="off"></label>
+      </div>
+      <div class="actions"><button id="login-go" class="primary">Sign in</button></div>
+      <p class="hint">After signing in, you see only the screens of your roles.</p>
     </section>
 
-    <section id="screen-formula" hidden>
+    <section id="screen-formula" class="card" hidden>
       <h2>Formula and change request</h2>
-      <label>Formula <input id="formula-id" value="F-001"></label>
-      <button id="formula-load">Load</button>
-      <table id="formula-table"></table>
+      <div class="inline-form">
+        <label>Formula <input id="formula-id" value="F-001"></label>
+        <button id="formula-load">Load</button>
+      </div>
+      <div class="table-wrap"><table id="formula-table"></table></div>
       <h3>Propose a change</h3>
-      <label>Parameter <select id="change-parameter"></select></label>
-      <label>New value <input id="change-value"></label>
-      <label>Reason <input id="change-reason"></label>
-      <label>Change reference <input id="change-reference"></label>
-      <label>PIN (non-critical changes) <input id="change-pin" type="password" autocomplete="off"></label>
-      <button id="change-start">1. Start (get challenge)</button>
-      <div id="change-capture" hidden>
-        <p id="change-instruction"></p>
-        <video id="cam" autoplay playsinline width="240" muted></video>
-        <canvas id="cam-canvas" hidden></canvas>
-        <div>
-          <button id="cam-on">Camera on</button>
-          <button id="cap-face">Capture face (front)</button>
-          <button id="cap-moved">Capture face (after the head turn)</button>
+      <div class="form-grid">
+        <label>Parameter <select id="change-parameter"></select></label>
+        <label>New value <input id="change-value"></label>
+        <label>Reason <input id="change-reason"></label>
+        <label>Change reference <input id="change-reference"></label>
+        <label>PIN (non-critical changes) <input id="change-pin" type="password" autocomplete="off"></label>
+      </div>
+      <div class="actions"><button id="change-start" class="primary">1. Start (get challenge)</button></div>
+      <div id="change-capture" class="step-panel" hidden>
+        <p id="change-instruction" class="instruction"></p>
+        <div class="camera">
+          <div class="camera-frame">
+            <video id="cam" autoplay playsinline width="240" muted></video>
+          </div>
+          <canvas id="cam-canvas" hidden></canvas>
+          <div class="actions">
+            <button id="cam-on">Camera on</button>
+            <button id="cam-off">Camera off</button>
+            <button id="cap-face">Capture face (front)</button>
+            <button id="cap-moved">Capture face (after the head turn)</button>
+          </div>
+          <p id="cam-status" class="hint" role="status" aria-live="polite"></p>
         </div>
-        <label>or face image files: <input type="file" id="file-face" accept="image/*">
-          <input type="file" id="file-moved" accept="image/*"></label>
-        <label>Fingerprint image (no sensor in this demo) <input type="file" id="file-finger" accept="image/*"></label>
-        <button id="change-submit">2. Sign and submit</button>
+        <div class="form-grid">
+          <label>or face image files: <input type="file" id="file-face" accept="image/*">
+            <input type="file" id="file-moved" accept="image/*" multiple></label>
+          <label>Fingerprint image (no sensor in this demo) <input type="file" id="file-finger" accept="image/*"></label>
+        </div>
+        <div class="actions"><button id="change-submit" class="primary">2. Sign and submit</button></div>
       </div>
-      <pre id="change-result"></pre>
+      <pre id="change-result" class="result" aria-live="polite"></pre>
     </section>
 
-    <section id="screen-approve" hidden>
+    <section id="screen-approve" class="card" hidden>
       <h2>Approve a change (different person)</h2>
-      <label>Change request ID <input id="approve-id"></label>
-      <label>Request hash (from the author) <input id="approve-hash"></label>
-      <button id="approve-start">1. Start</button>
-      <div id="approve-capture" hidden>
-        <p id="approve-instruction"></p>
-        <label>Face (front) <input type="file" id="approve-face" accept="image/*"></label>
-        <label>Face (after the turn) <input type="file" id="approve-moved" accept="image/*"></label>
-        <label>Fingerprint <input type="file" id="approve-finger" accept="image/*"></label>
-        <button id="approve-submit">2. Sign and approve</button>
+      <div class="actions"><button id="approve-list">Load pending changes</button></div>
+      <div class="table-wrap"><table id="approve-table"></table></div>
+      <div class="form-grid">
+        <label>Change request ID <input id="approve-id" readonly></label>
+        <label>Request hash (recomputed here) <input id="approve-hash" readonly></label>
       </div>
-      <details>
+      <div class="actions"><button id="approve-start" class="primary">1. Start</button></div>
+      <div id="approve-capture" class="step-panel" hidden>
+        <p id="approve-instruction" class="instruction"></p>
+        <div class="form-grid">
+          <label>Face (front) <input type="file" id="approve-face" accept="image/*"></label>
+          <label>Face (after each turn, in order) <input type="file" id="approve-moved" accept="image/*" multiple></label>
+          <label>Fingerprint <input type="file" id="approve-finger" accept="image/*"></label>
+        </div>
+        <div class="actions"><button id="approve-submit" class="primary">2. Sign and approve</button></div>
+      </div>
+      <details id="approve-fallback">
         <summary>Alternative method (only when biometrics cannot be used)</summary>
-        <label>Your PIN <input id="fb-pin" type="password" autocomplete="off"></label>
-        <label>Countersigner key <input type="file" id="fb-key" accept=".pem"></label>
-        <label>Countersigner certificate serial <input id="fb-serial"></label>
-        <label>Countersigner PIN <input id="fb-cpin" type="password" autocomplete="off"></label>
-        <label>Reason <input id="fb-reason"></label>
-        <button id="fb-submit">Approve without biometrics</button>
+        <div class="details-body">
+          <p class="warn" role="note"><strong>EXCEPTION.</strong> No biometrics: certificate and PIN of
+            two different approvers. If your biometrics are locked, a sec_admin who is neither the
+            author nor you must first authorise it, once, for this change. Every signature and
+            reason is logged and reviewed by quality assurance.</p>
+          <h3>1. Ask a sec_admin (only if your biometrics are locked)</h3>
+          <div class="inline-form">
+            <label>Why <input id="fb-ask-reason"></label>
+            <button id="fb-ask">Request an exception</button>
+          </div>
+          <h3>2. Approve with a countersigner</h3>
+          <div class="form-grid">
+            <label>Your PIN <input id="fb-pin" type="password" autocomplete="off"></label>
+            <label>Countersigner key <input type="file" id="fb-key" accept=".json,.pem"></label>
+            <label>Countersigner key passphrase <input id="fb-passphrase" type="password" autocomplete="off"></label>
+            <label>Countersigner certificate serial <input id="fb-serial"></label>
+            <label>Countersigner PIN <input id="fb-cpin" type="password" autocomplete="off"></label>
+            <label>Reason <input id="fb-reason"></label>
+          </div>
+          <div class="actions"><button id="fb-submit" class="danger">Approve without biometrics</button></div>
+        </div>
       </details>
-      <pre id="approve-result"></pre>
+      <pre id="approve-result" class="result" aria-live="polite"></pre>
     </section>
 
-    <section id="screen-enrol" hidden>
+    <section id="screen-enrol" class="card" hidden>
       <h2>Enrolment (four eyes)</h2>
       <h3>1. Enroller: create and capture</h3>
-      <label>Employee number <input id="en-number"></label>
-      <label>Name <input id="en-name"></label>
-      <label>Function <input id="en-function"></label>
-      <label>Role <select id="en-role"><option>author</option><option>qa_approver</option>
-        <option>qp_approver</option><option>reader</option></select></label>
-      <label>Authorisation ends <input id="en-end" type="date"></label>
-      <label>PIN (6 to 12 digits) <input id="en-pin" type="password" autocomplete="off"></label>
-      <button id="en-create">Create</button>
-      <label>Subject ID <input id="en-subject"></label>
-      <label>Face <input type="file" id="en-face" accept="image/*"></label>
-      <label>Fingerprint <input type="file" id="en-finger" accept="image/*"></label>
-      <button id="en-capture">Enrol references</button>
+      <div class="form-grid">
+        <label>Employee number <input id="en-number"></label>
+        <label>Name <input id="en-name"></label>
+        <label>Function <input id="en-function"></label>
+        <label>Role <select id="en-role"><option>author</option><option>qa_approver</option>
+          <option>qp_approver</option><option>reader</option></select></label>
+        <label>Authorisation ends <input id="en-end" type="date"></label>
+        <label>PIN (6 to 12 digits) <input id="en-pin" type="password" autocomplete="off"></label>
+      </div>
+      <div class="actions"><button id="en-create" class="primary">Create</button></div>
+      <div class="form-grid">
+        <label class="span-2">Subject ID <input id="en-subject"></label>
+        <label>Face <input type="file" id="en-face" accept="image/*"></label>
+        <label>Fingerprint <input type="file" id="en-finger" accept="image/*"></label>
+      </div>
+      <div class="actions"><button id="en-capture">Enrol references</button></div>
       <h3>2. Validator: approve or refuse</h3>
-      <label>Certificate request (CSR, PEM) <textarea id="en-csr" rows="4"></textarea></label>
-      <label>Reason <input id="en-reason"></label>
-      <button id="en-approve">Approve</button>
-      <button id="en-refuse">Refuse</button>
-      <pre id="en-result"></pre>
+      <div class="form-grid">
+        <label class="span-2">Certificate request (CSR, PEM) <textarea id="en-csr" rows="4"></textarea></label>
+        <label class="span-2">Reason <input id="en-reason"></label>
+      </div>
+      <div class="actions">
+        <button id="en-approve" class="primary">Approve</button>
+        <button id="en-refuse" class="danger">Refuse</button>
+      </div>
+      <pre id="en-result" class="result" aria-live="polite"></pre>
     </section>
 
-    <section id="screen-events" hidden>
+    <section id="screen-exceptions" class="card" hidden>
+      <h2>Exception requests (sec_admin)</h2>
+      <p class="warn" role="note">Approvers whose biometrics are locked ask for the alternative method. Authorise only after
+        checking in person; you cannot authorise a change you wrote or a request of your own. An
+        authorisation is valid once, for that approver and that change, for 30 minutes.</p>
+      <div class="actions"><button id="exc-load">Load requests</button></div>
+      <div class="table-wrap"><table id="exc-table"></table></div>
+      <div class="form-grid single">
+        <label>Reason for your decision <input id="exc-reason"></label>
+      </div>
+      <pre id="exc-result" class="result" aria-live="polite"></pre>
+    </section>
+
+    <section id="screen-events" class="card" hidden>
       <h2>My events</h2>
-      <button id="events-load">Load</button>
-      <pre id="events-result"></pre>
+      <div class="actions"><button id="events-load" class="primary">Load</button></div>
+      <pre id="events-result" class="result" aria-live="polite"></pre>
     </section>
 
-    <section id="screen-audit" hidden>
+    <section id="screen-audit" class="card" hidden>
       <h2>Audit log (auditor)</h2>
-      <button id="audit-load">Load events</button>
-      <button id="audit-verify">Verify the chain</button>
-      <pre id="audit-result"></pre>
+      <div class="actions">
+        <button id="audit-load" class="primary">Load events</button>
+        <button id="audit-verify">Verify the chain</button>
+      </div>
+      <pre id="audit-result" class="result" aria-live="polite"></pre>
     </section>
   </main>
-  <footer><pre id="log"></pre></footer>
+  <footer class="activity">
+    <details open>
+      <summary>Activity log</summary>
+      <pre id="log"></pre>
+    </details>
+  </footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

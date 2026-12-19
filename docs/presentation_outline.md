@@ -1,4 +1,7 @@
-# Presentation outline (the slides themselves are for the team to build)
+# Presentation outline
+
+The finished deck is `docs/presentation/PharmaTrust_soutenance.pptx` (French, 13 slides, speaker
+notes) with its demo script `docs/presentation/script_demo.md`. The outline below was its plan.
 
 1. Title, group, module. 2. The risk: a wrong dose repeated in every unit; why attribution matters.
 3. Use case: Atlas Pharma, the master formula, N1 to N4. 4. Why biometrics, and only here (alternatives table).

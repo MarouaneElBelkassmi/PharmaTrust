@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import Request
 
+from app.audit.alerts import build_alert_sinks
 from app.audit.log import AuditLog
 from app.auth.challenges import ChallengeStore
 from app.auth.proofs import AuthService
@@ -18,7 +19,7 @@ from app.auth.sessions import Principal, SessionStore
 from app.biometric.face import InsightFaceBackend, UnavailableFaceBackend
 from app.biometric.fingerprint import FingerprintExtractor
 from app.biometric.service import BiometricService
-from app.config import Settings
+from app.config import Settings, in_memory_database_settings
 from app.contracts.audit import AuditEventType
 from app.contracts.common import LifecycleState as S
 from app.crypto.clock import Clock
@@ -35,6 +36,13 @@ from app.formula.service import FormulaService
 from app.identity.enrolment import EnrolmentService
 from app.identity.service import IdentityService, TransitionEvent
 from app.pki.ca import CertificateAuthority
+from app.state.memory import MemoryAttemptTracker, MemoryRateLimitBackend, MemorySessionBackend
+from app.state.sql import (
+    SqlAttemptTracker,
+    SqlChallengeStore,
+    SqlRateLimitBackend,
+    SqlSessionBackend,
+)
 from app.template_store.store import TemplateStore
 from app.vault.service import Vault
 
@@ -58,6 +66,7 @@ class Services:
     formula: FormulaService
     challenges: ChallengeStore
     auth: AuthService
+    rate_limit_backend: object | None = None
     extras: dict = field(default_factory=dict)
     lab: object | None = None  # only in LAB_MODE
 
@@ -104,6 +113,62 @@ def _build_vault(settings: Settings, clock: Clock) -> Vault:
     )
 
 
+def _build_state(settings: Settings, clock: Clock) -> dict:
+    """Short-lived security state: in memory by default, SQL when STATE_DB_URL is set (A3)."""
+    caps = {
+        "max_active": settings.max_active_challenges,
+        "max_per_client": settings.max_challenges_per_client,
+        "liveness_prompts": settings.liveness_prompts,
+    }
+    if settings.state_db_url is None:
+        return {
+            "challenges": ChallengeStore(clock, settings.challenge_ttl_seconds, **caps),
+            "sessions": MemorySessionBackend(),
+            "attempts": MemoryAttemptTracker(),
+            "rate_limit": MemoryRateLimitBackend(),
+        }
+    db = Database(settings.state_db_url)
+    return {
+        "challenges": SqlChallengeStore(db, clock, settings.challenge_ttl_seconds, **caps),
+        "sessions": SqlSessionBackend(db),
+        "attempts": SqlAttemptTracker(db),
+        "rate_limit": SqlRateLimitBackend(db),
+    }
+
+
+def _check_persistent_databases(settings: Settings) -> None:
+    """Outside development, an in-memory database would silently lose identities, templates and
+    the audit trail at every restart: refuse to start instead."""
+    if settings.allow_ephemeral_keys:
+        return  # development and tests: in-memory databases are the intended default
+    missing = in_memory_database_settings(settings)
+    if missing:
+        raise RuntimeError(
+            "in-memory database configured outside development: set "
+            + ", ".join(missing)
+            + " to a file or server database (e.g. sqlite:///data/identity.db), "
+            "or set PHARMATRUST_ALLOW_EPHEMERAL_KEYS=true for development"
+        )
+    if not settings.audit_anchor_path:
+        raise RuntimeError(
+            "audit anchor missing outside development: set PHARMATRUST_AUDIT_ANCHOR_PATH to an "
+            "append-only file outside the audit database (another disk or host), so that "
+            "deleted or rewritten audit events are detected"
+        )
+
+
+def _check_no_demo_accounts(settings: Settings, identity: IdentityService) -> None:
+    if settings.allow_ephemeral_keys or settings.allow_demo_accounts:
+        return
+    count = identity.demo_account_count()
+    if count:
+        raise RuntimeError(
+            f"{count} demo account(s) (DEMO-*) in the identity database outside development: "
+            "use a database without the demo seed, or set PHARMATRUST_ALLOW_DEMO_ACCOUNTS=true "
+            "for a local demonstration only"
+        )
+
+
 def _build_face_backend(settings: Settings):
     model_dir = Path(settings.face_model_dir) if settings.face_model_dir else None
     if model_dir and (model_dir / "w600k_mbf.onnx").exists():
@@ -123,10 +188,23 @@ def build_services(
 ) -> Services:
     clock = clock or Clock()
     identity = IdentityService(Database(settings.identity_db_url), clock)
-    sessions = SessionStore(identity, clock, settings.session_ttl_seconds)
+    _check_no_demo_accounts(settings, identity)
+    state = _build_state(settings, clock)
+    sessions = SessionStore(identity, clock, settings.session_ttl_seconds, state["sessions"])
     pki = _build_pki(settings, clock)
     vault = _build_vault(settings, clock)
-    audit = AuditLog(Database(settings.audit_db_url), clock, vault.signer("audit"))
+    _check_persistent_databases(settings)
+    audit = AuditLog(
+        Database(settings.audit_db_url),
+        clock,
+        vault.signer("audit"),
+        anchor_path=settings.audit_anchor_path,
+    )
+    audit.alert_hooks.extend(build_alert_sinks(settings))
+    for rotation in vault.unaudited_rotations():  # improvements 3.4: rotations are audited
+        details = {**rotation, "old_key_ids": ",".join(rotation["old_key_ids"])}
+        audit.append(AuditEventType.ADMIN_ACTION, "system", "master_key_rotated", details=details)
+        vault.mark_rotation_audited(rotation["rotation_id"])
     templates = TemplateStore(Database(settings.template_db_url), vault, clock)
 
     def log_transition(event: TransitionEvent) -> None:
@@ -172,13 +250,25 @@ def build_services(
         else PLACEHOLDER_POLICY
     )
     degraded = DegradedPolicy(
-        identity, audit, clock, settings.max_biometric_attempts, settings.biometric_lockout_seconds
+        identity,
+        audit,
+        clock,
+        settings.max_biometric_attempts,
+        settings.biometric_lockout_seconds,
+        tracker=state["attempts"],
+        pad_repeat_window_seconds=settings.pad_repeat_window_seconds,
     )
+
+    def reactivation_lifts_the_lock(event: TransitionEvent) -> None:
+        if event.from_state == S.SUSPENDED and event.to_state == S.ACTIVE:
+            degraded.clear_lock(event.subject_id)
+
+    identity.hooks.append(reactivation_lifts_the_lock)
     decision = DecisionService(
         templates, biometric, calibration, policy, audit, clock, degraded=degraded
     )
     enrolment = EnrolmentService(identity, templates, biometric, pki, audit)
-    challenges = ChallengeStore(clock, settings.challenge_ttl_seconds)
+    challenges = state["challenges"]
     auth = AuthService(challenges, pki, identity, audit, clock, settings.challenge_ttl_seconds)
     formula = FormulaService(
         Database(settings.mes_db_url),
@@ -191,12 +281,18 @@ def build_services(
         clock,
         challenges,
         degraded,
+        version_signer=vault.signer("formula"),
+        fallback_authorisation_seconds=settings.fallback_authorisation_seconds,
     )
     lab = None
     if settings.lab_mode:  # the 1:N experiment exists only in the lab configuration
         from app.lab.service import LabService
 
-        lab = LabService(Database(settings.lab_db_url), Path(settings.lab_results_dir))
+        lab = LabService(
+            Database(settings.lab_db_url),
+            Path(settings.lab_results_dir),
+            max_gallery_size=settings.lab_max_gallery_size,
+        )
     return Services(
         settings=settings,
         clock=clock,
@@ -214,4 +310,5 @@ def build_services(
         challenges=challenges,
         auth=auth,
         lab=lab,
+        rate_limit_backend=state["rate_limit"],
     )

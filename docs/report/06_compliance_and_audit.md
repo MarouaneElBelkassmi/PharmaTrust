@@ -31,5 +31,5 @@ Not audited: no independent review, no penetration test of a deployed endpoint, 
 | Thresholds and calibration unvalidated | High | no real dataset |
 | Templates decrypted in memory | Medium | needed to compare |
 | Colluding author and approver | Medium | out of reach of biometrics; rotation and review |
-| Single-process state (challenges, lockout, rate limit) | Medium | in memory |
+| Single-process state (challenges, lockout, rate limit) | Low | SQL state database shared by instances (`STATE_DB_URL`); in memory only in development |
 | Software key file instead of a token | Medium | prototype |

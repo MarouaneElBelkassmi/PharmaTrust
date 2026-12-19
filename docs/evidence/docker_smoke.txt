@@ -1,0 +1,122 @@
+commit: 9fb5d8bc66ec458b00cb85a85d1d80c1e3aa75fe
+date:   2026-12-11T11:17:38Z
+docker: client 28.4.0, server 28.4.0 (linux/amd64)
+compose: 2.39.4-desktop.1
+images: app base python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34, edge caddy:2@sha256:05d7be1eb161002c57802c6e55758fb833decec4de0ad085a91306d42c7dba41 (digests read right after the run)
+$ python scripts/smoke_compose.py
+$ C:\Users\Kenza\Downloads\pharmatrust_repo_with_history (1)\.venv\Scripts\python.exe C:\Users\Kenza\Downloads\pharmatrust_repo_with_history (1)\pharmatrust\scripts\pki_init.py --out C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\pki
+Root key (KEEP OFFLINE): C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\pki\offline\root.key
+Online CA directory:     C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\pki\online
+Set PHARMATRUST_PKI_DIR=C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\pki\online
+$ C:\Users\Kenza\Downloads\pharmatrust_repo_with_history (1)\.venv\Scripts\python.exe C:\Users\Kenza\Downloads\pharmatrust_repo_with_history (1)\pharmatrust\scripts\vault_init.py --out C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\secrets\master.key
+Master key written to C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\secrets\master.key. Set PHARMATRUST_VAULT_MASTER_KEY_FILE=C:\Users\Kenza\AppData\Local\Temp\pharmatrust-smoke-4v__oyvy\secrets\master.key
+$ docker compose -p pharmatrust-smoke up -d --build
+#1 [internal] load local bake definitions
+#1 reading from stdin 612B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 943B 0.1s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 1.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 225B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/9] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#6 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#6 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.1s done
+#6 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 4.68kB 0.1s done
+#5 DONE 0.2s
+
+#7 [4/9] COPY pyproject.toml README.md ./
+#7 CACHED
+
+#8 [6/9] COPY frontend ./frontend
+#8 CACHED
+
+#9 [8/9] COPY deploy/entrypoint.sh /usr/local/bin/pharmatrust-entrypoint
+#9 CACHED
+
+#10 [2/9] RUN useradd --create-home --uid 10001 app
+#10 CACHED
+
+#11 [5/9] COPY app ./app
+#11 CACHED
+
+#12 [7/9] COPY evaluation ./evaluation
+#12 CACHED
+
+#13 [3/9] WORKDIR /srv/pharmatrust
+#13 CACHED
+
+#14 [9/9] RUN pip install --no-cache-dir --default-timeout 120 --retries 5 .     && sed -i 's/\r$//' /usr/local/bin/pharmatrust-entrypoint     && chmod 755 /usr/local/bin/pharmatrust-entrypoint     && mkdir -p data pki models anchor /run/pharmatrust-secrets     && chown -R app:app /srv/pharmatrust /run/pharmatrust-secrets     && chmod 700 /run/pharmatrust-secrets
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers 0.0s done
+#15 exporting manifest sha256:42c76f82f34eddeebe64fb65f12ce22e757cf78d5675b0189bf5b21a908b68d9 0.1s done
+#15 exporting config sha256:9f83754a9b65e0711b8f34144ac3c9e89a14a9a56d1aa19005021d15d3c17e9c
+#15 exporting config sha256:9f83754a9b65e0711b8f34144ac3c9e89a14a9a56d1aa19005021d15d3c17e9c 0.1s done
+#15 exporting attestation manifest sha256:0d3334f298528e9ec1791fc8d0b1041464f477a82f7e96c255300939d2a4e920
+#15 exporting attestation manifest sha256:0d3334f298528e9ec1791fc8d0b1041464f477a82f7e96c255300939d2a4e920 0.1s done
+#15 exporting manifest list sha256:e90f323127af62c57ab287913dd101789a1d24a34617568db002efaec5af9d8c
+#15 exporting manifest list sha256:e90f323127af62c57ab287913dd101789a1d24a34617568db002efaec5af9d8c 0.1s done
+#15 naming to docker.io/library/pharmatrust-smoke-app:latest done
+#15 unpacking to docker.io/library/pharmatrust-smoke-app:latest 0.1s done
+#15 DONE 0.6s
+
+#16 resolving provenance for metadata file
+#16 DONE 0.1s
+ pharmatrust-smoke-app  Built
+ Network pharmatrust-smoke_backend  Creating
+ Network pharmatrust-smoke_backend  Created
+ Volume pharmatrust-smoke_appdata  Creating
+ Volume pharmatrust-smoke_appdata  Created
+ Volume pharmatrust-smoke_auditanchor  Creating
+ Volume pharmatrust-smoke_auditanchor  Created
+ Container pharmatrust-smoke-app-1  Creating
+ Container pharmatrust-smoke-app-1  Created
+ Container pharmatrust-smoke-edge-1  Creating
+ Container pharmatrust-smoke-edge-1  Created
+ Container pharmatrust-smoke-app-1  Starting
+ Container pharmatrust-smoke-app-1  Started
+ Container pharmatrust-smoke-edge-1  Starting
+ Container pharmatrust-smoke-edge-1  Started
+$ docker compose -p pharmatrust-smoke exec -T edge cat /data/caddy/pki/authorities/local/root.crt
+[PASS] UI served over verified TLS 1.3 through Caddy  (200 TLSv1.3)
+[PASS] HSTS header sent (browsers stay on HTTPS)  (max-age=31536000; includeSubDomains)
+[PASS] plain HTTP is redirected to HTTPS  (HTTP/1.1 308 Permanent Redirect -> https://pharmatrust.local/ui/)
+[PASS] TLS 1.2 refused  (SSLError)
+[PASS] bad input is rejected with 422  (422)
+[PASS] no session gives 401  (401)
+[PASS] A1: forged X-Forwarded-For does not escape the rate limit through the proxy  (first 429 at request 20)
+$ docker compose -p pharmatrust-smoke logs app
+[PASS] the vault accepted the entrypoint's copy of the master key
+$ docker compose -p pharmatrust-smoke down -v
+ Container pharmatrust-smoke-edge-1  Stopping
+ Container pharmatrust-smoke-edge-1  Stopped
+ Container pharmatrust-smoke-edge-1  Removing
+ Container pharmatrust-smoke-edge-1  Removed
+ Container pharmatrust-smoke-app-1  Stopping
+ Container pharmatrust-smoke-app-1  Stopped
+ Container pharmatrust-smoke-app-1  Removing
+ Container pharmatrust-smoke-app-1  Removed
+ Volume pharmatrust-smoke_appdata  Removing
+ Volume pharmatrust-smoke_auditanchor  Removing
+ Network pharmatrust-smoke_backend  Removing
+ Volume pharmatrust-smoke_appdata  Removed
+ Volume pharmatrust-smoke_auditanchor  Removed
+ Network pharmatrust-smoke_backend  Removed
+
+8/8 checks passed
+exit=0
