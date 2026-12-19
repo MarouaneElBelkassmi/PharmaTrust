@@ -12,11 +12,18 @@ if [ ! -r "$src/master.key" ]; then
   echo "entrypoint: $src/master.key missing: run scripts/vault_init.py on the host" >&2
   exit 1
 fi
-install -o app -g app -m 600 "$src/master.key" "$dst/master.key"
+if [ "$(id -u)" -eq 0 ]; then
+  install -o app -g app -m 600 "$src/master.key" "$dst/master.key"
+else
+  install -m 600 "$src/master.key" "$dst/master.key"
+fi
 export PHARMATRUST_VAULT_MASTER_KEY_FILE="$dst/master.key"
 # --proxy-headers: uvicorn takes the client address from X-Forwarded-For, but only when the
 # connection comes from PHARMATRUST_TRUSTED_PROXIES (the app applies the same rule itself, A1).
-exec python -c '
+set -- app.main:create_app --factory --host 0.0.0.0 --port 8000 \
+  --proxy-headers --forwarded-allow-ips "${PHARMATRUST_TRUSTED_PROXIES:-127.0.0.1}"
+if [ "$(id -u)" -eq 0 ]; then
+  exec python -c '
 import os
 import pwd
 import sys
@@ -28,6 +35,7 @@ os.setuid(app.pw_uid)
 os.environ["HOME"] = app.pw_dir
 os.environ["USER"] = app.pw_name
 os.environ["LOGNAME"] = app.pw_name
-os.execvp("uvicorn", ["uvicorn", *sys.argv])
-' app.main:create_app --factory --host 0.0.0.0 --port 8000 \
-  --proxy-headers --forwarded-allow-ips "${PHARMATRUST_TRUSTED_PROXIES:-127.0.0.1}"
+os.execvp("uvicorn", ["uvicorn", *sys.argv[1:]])
+' "$@"
+fi
+exec uvicorn "$@"
