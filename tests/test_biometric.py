@@ -11,7 +11,12 @@ import numpy as np
 import pytest
 
 from app.biometric import service as service_module
-from app.biometric.binding import SampleBindingError, sample_digest, verify_sample_binding
+from app.biometric.binding import (
+    SampleBindingError,
+    sample_digest,
+    sample_message,
+    verify_sample_binding,
+)
 from app.biometric.errors import AcquisitionError, BiometricUnavailable
 from app.biometric.face_checks import face_liveness, face_pad_baseline, face_quality
 from app.biometric.fingerprint import minutiae_from_b64
@@ -243,8 +248,7 @@ def test_processing_leaves_no_trace_in_the_audit_log_or_template_store(bio, serv
 
 
 def _signed(key, sample, challenge="c-1"):
-    message = f"sample|{challenge}|{sample.modality.value}|{sample_digest(sample)}".encode()
-    return b64e(sign_raw(key, message))
+    return b64e(sign_raw(key, sample_message(challenge, sample.modality.value, sample)))
 
 
 def test_sample_signed_by_the_user_key_is_accepted():
@@ -277,7 +281,33 @@ def test_sample_digest_covers_the_image_and_the_extra_frames():
     base = _sample(Modality.FACE, make_face_image(7))
     other = _sample(Modality.FACE, make_face_image(7), extra=[make_face_image(7, yaw=-0.3)])
     assert sample_digest(base) != sample_digest(other)
-    assert sample_digest(base) == hashlib.sha256(base64.b64decode(base.image_b64)).hexdigest()
+    raw = base64.b64decode(base.image_b64)
+    assert sample_digest(base) == hashlib.sha256(len(raw).to_bytes(8, "big") + raw).hexdigest()
+
+
+def test_moving_bytes_between_frames_changes_the_digest():
+    """Limits list S3 P3: frames are length-prefixed, so the same bytes split differently
+    (part of the image moved into an extra frame) no longer hash the same."""
+    base = _sample(Modality.FACE, make_face_image(7), extra=[make_face_image(7, yaw=-0.3)])
+    image, extra = base64.b64decode(base.image_b64), base64.b64decode(base.extra_images_b64[0])
+    moved = base.model_copy(
+        update={
+            "image_b64": base64.b64encode(image[:-10]).decode(),
+            "extra_images_b64": [base64.b64encode(image[-10:] + extra).decode()],
+        }
+    )
+    assert sample_digest(moved) != sample_digest(base)
+
+
+def test_a_signature_over_the_old_message_format_is_refused():
+    key = generate_private_key()
+    sample = _sample(Modality.FACE, make_face_image(7))
+    raw = base64.b64decode(sample.image_b64)
+    old_digest = hashlib.sha256(raw).hexdigest()
+    old = f"sample|c-1|{sample.modality.value}|{old_digest}".encode()
+    signed = sample.model_copy(update={"workstation_signature": b64e(sign_raw(key, old))})
+    with pytest.raises(SampleBindingError):
+        verify_sample_binding(signed, key.public_key())
 
 
 # ---- real face model (skipped when the weights are not downloaded) ----

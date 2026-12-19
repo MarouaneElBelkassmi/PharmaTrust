@@ -34,12 +34,12 @@
 
 ## §5 Advanced digital trust
 - [x] Raw data / descriptors separation; encryption at rest; deletion and revocation policy
-- [x] Protection of communications: mTLS 1.3 with the internal CA **tested**; [ ] TLS edge (Caddy/Docker) **not run**
+- [x] Protection of communications: mTLS 1.3 with the internal CA **tested**; [x] TLS edge (Caddy/Docker) checked live, HTTPS forced (`docs/evidence/docker_smoke.txt`, 8/8)
 - [x] Logging, roles, auditability; pseudonymisation; Law 09-08 and CNDP analysis (to verify)
 
 ## §6 Architecture
 - [x] Modular backend, REST API, biometrics / security / storage / decision separated
-- [x] Frontend judged on function (login, change, approve, enrol, events, audit); [ ] UI not exercised in a browser here
+- [x] Frontend judged on function (login, change, approve, enrol, events, audit); [x] UI exercised in Chrome 158 by Playwright (22 tests); [ ] other browsers not tested
 
 ## §7 Evaluation
 - [x] Metrics code (FAR, FRR, EER, DET, intervals, rule of three), threshold analysis, validated on analytic values
@@ -48,6 +48,6 @@
 
 ## §8 Deliverables
 - [x] Source code (backend and frontend) and README
-- [x] Report material for every required part (`docs/report/`); [ ] the report as a single formatted document: **to assemble**
-- [ ] Presentation slides: **not built** (outline in `docs/presentation_outline.md`)
+- [x] Report material for every required part (`docs/report/`); [x] the report as a single formatted document: `docs/report/rapport_final_PharmaTrust.docx` (and `.pdf`); [ ] team names and group number **to fill in**
+- [x] Presentation slides: `docs/presentation/PharmaTrust_soutenance.pptx` (13 slides) and `docs/presentation/script_demo.md`
 - [x] Archive builder `projet_final_GroupeNUM_v1.0.0.zip` (no datasets, no secrets, scanned for key material)

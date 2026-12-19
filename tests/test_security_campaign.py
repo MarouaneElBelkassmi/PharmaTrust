@@ -6,6 +6,7 @@ Run alone with:  pytest -m security     (scripts/run_security_campaign.py record
 import subprocess
 import sys
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -175,6 +176,9 @@ def test_08_modifying_a_log_line_breaks_the_chain(app, client, world):
     auditor, _ = user_headers(app, Role.AUDITOR)
     _pending(client, world.author)
     assert client.get(f"{API}/audit/verify", headers=auditor).json()["valid"] is True
+    from app.audit.guard import drop_append_only_guard
+
+    drop_append_only_guard(app.state.services.audit.db.engine)  # attacker with owner rights
     with app.state.services.audit.db.engine.begin() as c:
         c.execute(
             text(
@@ -215,8 +219,9 @@ def test_10_static_analysis_reports_no_open_issue():
         capture_output=True,
         text=True,
         timeout=240,
+        cwd=Path(__file__).resolve().parents[1],  # project root, wherever pytest is launched
     )
-    assert run.returncode == 0, run.stdout[-1500:]
+    assert run.returncode == 0, (run.stdout + run.stderr)[-1500:]
 
 
 # extras ----------------------------------------------------------------------------------------------  # noqa: E501

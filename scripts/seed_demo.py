@@ -14,6 +14,7 @@ under ./data and ./secrets.
 
 import argparse
 import os
+import secrets
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -21,12 +22,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cv2  # noqa: E402
-from cryptography.hazmat.primitives import serialization  # noqa: E402
 
 from app.config import Settings  # noqa: E402
 from app.contracts.common import LifecycleState, Role  # noqa: E402
 from app.crypto.ecdsa import generate_private_key  # noqa: E402
+from app.crypto.keyfile import encrypt_private_key  # noqa: E402
 from app.pki.ca import write_hierarchy  # noqa: E402
+from app.portable import write_image, write_private_file  # noqa: E402
 from app.services import build_services  # noqa: E402
 from app.vault.service import generate_master_key_file  # noqa: E402
 from evaluation.synthetic import impression, synth_fingerprint  # noqa: E402
@@ -60,6 +62,9 @@ def main() -> None:
         "PHARMATRUST_MES_DB_URL": "sqlite:///data/mes.db",
         "PHARMATRUST_PKI_DB_URL": "sqlite:///data/pki.db",
         "PHARMATRUST_VAULT_DB_URL": "sqlite:///data/vault.db",
+        "PHARMATRUST_STATE_DB_URL": "sqlite:///data/state.db",
+        "PHARMATRUST_ALLOW_DEMO_ACCOUNTS": "true",  # it creates them (a re-seed must start)
+        "PHARMATRUST_AUDIT_ANCHOR_PATH": "anchor/audit.anchor",
     }
     for key, value in defaults.items():
         os.environ.setdefault(key, value)
@@ -67,6 +72,9 @@ def main() -> None:
     services.formula.seed_demo()
     from tests.helpers import make_csr_pem  # the CSR builder used by the tests
 
+    # Demo key files are encrypted (A5) with a passphrase drawn at each seed and written only to
+    # the git-ignored accounts.txt. Real users choose theirs with scripts/make_user_keys.py.
+    passphrase = secrets.token_urlsafe(12)
     lines = []
     for name, roles in ACCOUNTS.items():
         key = generate_private_key()
@@ -83,29 +91,24 @@ def main() -> None:
         services.identity.transition(
             record.subject_id, LifecycleState.ACTIVE, actor="bootstrap", reason="demo seed"
         )
-        path = out / f"{name}.key.pem"
-        path.write_bytes(
-            key.private_bytes(
-                serialization.Encoding.PEM,
-                serialization.PrivateFormat.PKCS8,
-                serialization.NoEncryption(),
-            )
-        )
-        path.chmod(0o600)
+        path = out / f"{name}.key.json"
+        path.unlink(missing_ok=True)  # a re-seed replaces the demo key
+        write_private_file(path, encrypt_private_key(key, passphrase).encode() + b"\n")
         lines.append(f"{name:12} serial {issued.serial}  key {path}")
     from skimage import data
 
-    cv2.imwrite(
-        str(out / "face_astronaut_public_domain.png"),
+    write_image(
+        out / "face_astronaut_public_domain.png",
         cv2.cvtColor(data.astronaut(), cv2.COLOR_RGB2BGR),
     )
     base = synth_fingerprint(1)
-    cv2.imwrite(str(out / "finger_synthetic_1.png"), base)
-    cv2.imwrite(
-        str(out / "finger_synthetic_1_second_capture.png"),
+    write_image(out / "finger_synthetic_1.png", base)
+    write_image(
+        out / "finger_synthetic_1_second_capture.png",
         impression(base, rotation_deg=4, shift=(3, -2), noise_std=5, seed=1),
     )
-    (out / "accounts.txt").write_text("\n".join(lines) + "\n")
+    lines.append(f"key passphrase (all demo accounts): {passphrase}  PIN: 493027")
+    (out / "accounts.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
     print(
         f"\nImages and accounts in {out}/. Start: uvicorn app.main:create_app --factory (see README)."  # noqa: E501

@@ -63,6 +63,9 @@ def test_forbidden_files_are_left_out_of_a_project_tree(tmp_path):
         "pki/out/online/intermediate.key",
         "docs/ok.md",
         "x/y/cert.pem",
+        "demo/accounts.txt",  # demo passphrases written by seed_demo.py
+        "demo/face.png",
+        "pharmatrust.egg-info/PKG-INFO",
     ):
         file = project / rel
         file.parent.mkdir(parents=True, exist_ok=True)

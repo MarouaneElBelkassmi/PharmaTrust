@@ -17,7 +17,7 @@ from app.config import Settings
 from app.crypto.clock import Clock
 from app.formula.router import router as formula_router
 from app.gateway.errors import install_error_handlers
-from app.gateway.ratelimit import RateLimitMiddleware
+from app.gateway.ratelimit import RateLimitMiddleware, parse_trusted_proxies
 from app.identity.router import router as identity_router
 from app.pki.router import router as pki_router
 from app.services import build_services
@@ -40,6 +40,7 @@ def create_app(
     fingerprint_extractor=None,
 ) -> FastAPI:
     settings = settings or Settings()
+    trusted_proxies = parse_trusted_proxies(settings.trusted_proxies)  # fails fast if invalid
     app = FastAPI(
         title="PharmaTrust API",
         version="0.1.0",
@@ -50,6 +51,7 @@ def create_app(
         ),
     )
     app.state.settings = settings
+    app.state.trusted_proxies = trusted_proxies
     app.state.services = build_services(
         settings, clock, face_backend=face_backend, fingerprint_extractor=fingerprint_extractor
     )
@@ -60,6 +62,8 @@ def create_app(
             clock=app.state.services.clock,
             limit=settings.rate_limit_per_minute,
             auth_limit=settings.auth_rate_limit_per_minute,
+            trusted_proxies=trusted_proxies,
+            backend=app.state.services.rate_limit_backend,
         )
 
     # The decorator registers this function: it is used, semgrep cannot see it.

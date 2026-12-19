@@ -79,6 +79,32 @@ def test_n2_non_critical_change_with_certificate_and_pin_is_applied_at_once(app,
     assert {p["name"]: p["value"] for p in formula["parameters"]}["label_text"] == "v4"
 
 
+def test_n2_cannot_change_any_criticality_and_leaves_a_signed_trace(app, client, author):
+    """What the N2 choice relies on (docs/report/01_use_case.md): one person with certificate
+    + PIN can only change a VALUE of a non-critical parameter, never what is critical, and the
+    change is signed by them, audited with its level, and versioned under a signature."""
+    headers = author.login(client)
+    before = {p["name"]: p["critical"] for p in read_formula(client, headers)["parameters"]}
+    response = propose_change(client, author, "label_text", "v4", pin=PIN, headers=headers)
+    assert response.status_code == 201
+    after = {p["name"]: p["critical"] for p in read_formula(client, headers)["parameters"]}
+    assert after == before
+    cr_id = response.json()["change_request_id"]
+    with app.state.services.formula.db.engine.connect() as c:
+        row = c.execute(
+            text("SELECT author_id, proposal_signature FROM change_requests WHERE id=:i"),
+            {"i": cr_id},
+        ).one()
+    assert row.author_id == str(author.subject_id) and row.proposal_signature
+    applied = [
+        e
+        for e in app.state.services.audit.events(limit=500)
+        if e.outcome == "change_applied" and e.details.get("change_request") == cr_id
+    ]
+    assert len(applied) == 1 and applied[0].details["level"] == "N2"
+    assert applied[0].actor == str(author.subject_id)
+
+
 def test_n2_wrong_pin_is_refused_and_changes_nothing(app, client, author):
     response = propose_change(client, author, "label_text", "v4", pin="000000")
     assert response.status_code == 401 and response.json() == {"error": "refused"}

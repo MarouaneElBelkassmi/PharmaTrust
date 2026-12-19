@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from app.auth.rbac import any_authenticated, require_roles
 from app.auth.sessions import Principal
-from app.contracts.audit import AuditEventPage, AuditEventType, ChainVerification
+from app.contracts.audit import AuditEventPage, AuditEventType, AuditStats, ChainVerification
 from app.contracts.common import Role
 from app.gateway.errors import ERROR_RESPONSES
 
@@ -41,6 +41,16 @@ def list_events(
 def verify_chain(request: Request) -> ChainVerification:
     """Recompute the hash chain and check the signed checkpoints (role: auditor)."""
     return request.app.state.services.audit.verify()
+
+
+@router.get(
+    "/audit/stats",
+    response_model=AuditStats,
+    dependencies=[Depends(require_roles(Role.AUDITOR))],
+)
+def audit_stats(request: Request) -> AuditStats:
+    """Attack alerts by cause, biometric lockouts and suspensions (role: auditor)."""
+    return AuditStats(**request.app.state.services.audit.stats())
 
 
 @router.get("/me/events", response_model=AuditEventPage)

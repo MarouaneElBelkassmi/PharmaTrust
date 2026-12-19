@@ -70,12 +70,14 @@ class BiometricService:
         pad = face_pad_baseline(image, face)
         if not pad.ok:
             return ExtractionResult(Modality.FACE, quality.score, False, pad.reasons, None)
-        if instruction:
-            if not sample.extra_images_b64:
-                raise AcquisitionError(["liveness_frame_missing"])
-            moved = decode_image(sample.extra_images_b64[0])
+        sequence = instruction.split(",") if instruction else []
+        if len(sample.extra_images_b64) < len(sequence):
+            raise AcquisitionError(["liveness_frame_missing"])
+        for prompt, frame in zip(sequence, sample.extra_images_b64, strict=False):
+            # A19: one frame per prompt, in order, each turned as asked relative to the front.
+            moved = decode_image(frame)
             arrays.append(moved)
-            live = face_liveness(self.face, instruction, image, moved)
+            live = face_liveness(self.face, prompt, image, moved)
             if not live.ok:
                 return ExtractionResult(Modality.FACE, quality.score, False, live.reasons, None)
         vector = self.face.embed(image, face)

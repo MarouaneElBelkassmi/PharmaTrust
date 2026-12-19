@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     allow_demo_accounts: bool = False
     lab_max_gallery_size: int = 1000  # improvements 2.5: largest 1:N gallery in LAB_MODE
     pki_dir: str | None = None
+    pki_intermediate_key_file: str | None = None
     vault_master_key_file: str | None = None
     face_model_dir: str | None = None
     calibration_file: str | None = None

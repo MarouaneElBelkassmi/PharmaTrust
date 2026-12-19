@@ -107,5 +107,23 @@
       "frr_1to1": 0.0078125,
       "expected_fpir_from_far": 0.9296546312426601
     }
-  ]
+  ],
+  "provenance": {
+    "command": [
+      "lab-synthetic",
+      "--out",
+      "evaluation/results/lab_synthetic"
+    ],
+    "versions": {
+      "python": "3.13.7",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "scikit-learn": "1.9.1",
+      "pharmatrust": "0.1.0"
+    },
+    "git_commit": "7ea687917dd29fc48f766239dd4e10c3a3a73a14",
+    "generated_at": "2026-12-11T10:44:00Z",
+    "platform": "Windows-11-10.0.26300-SP0"
+  }
 }

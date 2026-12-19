@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, Text
+from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -28,3 +28,18 @@ class SigningKeyRow(Base):
     wrapped_key: Mapped[str] = mapped_column(Text)
     nonce: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    master_key_id: Mapped[str] = mapped_column(String(32), default="mk-1", server_default="mk-1")
+
+
+class RotationRow(Base):
+    """One master key rotation, written in the SAME transaction as the re-wrap (improvements
+    3.4). The application copies it into the anchored audit log at its next start."""
+
+    __tablename__ = "master_key_rotations"
+    rotation_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    rotated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    old_key_ids: Mapped[str] = mapped_column(String(256))  # comma-separated
+    new_key_id: Mapped[str] = mapped_column(String(32))
+    data_keys: Mapped[int] = mapped_column(Integer)
+    signing_keys: Mapped[int] = mapped_column(Integer)
+    audited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

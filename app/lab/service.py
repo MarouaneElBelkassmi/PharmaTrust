@@ -40,8 +40,9 @@ def _compare(modality: str):
 
 
 class LabService:
-    def __init__(self, db: Database, results_dir: Path):
+    def __init__(self, db: Database, results_dir: Path, *, max_gallery_size: int = 1000):
         self.db, self.results_dir = db, Path(results_dir)
+        self.max_gallery_size = max_gallery_size
         Base.metadata.create_all(db.engine)
 
     def load(self, modality: Modality, identity: str, index: int, payload) -> None:
@@ -74,6 +75,10 @@ class LabService:
             return out
 
     def identify(self, modality: Modality, probe_ref: str, gallery_size: int, top_k: int):
+        if gallery_size > self.max_gallery_size:  # 2.5: false matches grow with the gallery
+            raise InvalidRequest(
+                f"gallery larger than LAB_MAX_GALLERY_SIZE ({self.max_gallery_size})"
+            )
         """Closed-set search. Returns [(rank, dataset_identity)]: no scores leave this method."""
         with self.db.session() as s:
             row = s.get(LabTemplateRow, probe_ref)
@@ -121,6 +126,7 @@ class LabService:
                 },
                 indent=2,
                 default=float,
-            )
+            ),
+            encoding="utf-8",
         )
         return job_id, str(path)

@@ -62,9 +62,10 @@ def test_windows_branch_leaves_a_single_owner_entry_in_the_acl(tmp_path):
     path = tmp_path / "secret.key"
     write_private_file(path, b"x")
     sddl = _windows_sddl(path)
+    owner_sid = current_user_sid()
     assert "D:P" in sddl  # inheritance removed: the folder's ACL no longer applies
-    assert current_user_sid() in sddl
-    assert foreign_sids_in_sddl(sddl, current_user_sid()) == []
+    assert owner_sid in sddl or (owner_sid.endswith("-500") and "LA" in sddl)
+    assert foreign_sids_in_sddl(sddl, owner_sid) == []
 
 
 @pytest.mark.parametrize(
@@ -82,6 +83,10 @@ def test_windows_branch_leaves_a_single_owner_entry_in_the_acl(tmp_path):
 )
 def test_sddl_parser_finds_every_foreign_trustee(sddl, foreign):
     assert foreign_sids_in_sddl(sddl, OWNER) == foreign
+
+
+def test_sddl_parser_accepts_the_local_administrator_as_root_equivalent():
+    assert foreign_sids_in_sddl("D:PAI(A;;FA;;;LA)", OWNER) == []
 
 
 def test_images_are_read_and_written_under_non_ascii_paths(tmp_path):

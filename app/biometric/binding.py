@@ -20,15 +20,24 @@ class SampleBindingError(Exception):
 
 
 def sample_digest(sample: BiometricSample) -> str:
-    image = base64.b64decode(sample.image_b64)
-    extras = b"".join(base64.b64decode(e) for e in sample.extra_images_b64)
-    return hashlib.sha256(image + extras).hexdigest()
+    """SHA-256 over every frame (image, then extra frames in order), each prefixed with its
+    length on 8 bytes big-endian: the same bytes split differently between frames give a
+    different digest (frontend/trust.js computes the same)."""
+    digest = hashlib.sha256()
+    for frame in (sample.image_b64, *sample.extra_images_b64):
+        raw = base64.b64decode(frame)
+        digest.update(len(raw).to_bytes(8, "big"))
+        digest.update(raw)
+    return digest.hexdigest()
+
+
+def sample_message(challenge_id: str, modality: str, sample: BiometricSample) -> bytes:
+    """What the workstation signs. `sample-v2`: length-prefixed frames (v1 had no prefix)."""
+    return f"sample-v2|{challenge_id}|{modality}|{sample_digest(sample)}".encode()
 
 
 def verify_sample_binding(sample: BiometricSample, public_key: ec.EllipticCurvePublicKey) -> None:
-    message = (
-        f"sample|{sample.challenge_id}|{sample.modality.value}|{sample_digest(sample)}".encode()
-    )
+    message = sample_message(sample.challenge_id, sample.modality.value, sample)
     try:
         signature = b64d(sample.workstation_signature)
     except ValueError as exc:

@@ -1,5 +1,5 @@
 # TLS 1.3 to clients, optional client certificates (defence in depth).
-# NOT RUN IN THIS PROJECT'S SANDBOX (no Docker): treat as a reviewed configuration to test.
+# Run and checked by scripts/smoke_compose.py (TLS 1.3 only, X-Forwarded-For overwritten).
 #
 # The cryptographic proof of identity is the signed challenge checked by the application, so the
 # application does not trust any header set here. mTLS at the edge only adds a second barrier.
@@ -11,5 +11,12 @@ pharmatrust.local {
 			trust_pool file /etc/pharmatrust/pki/ca.pem
 		}
 	}
-	reverse_proxy app:8000
+	# improvements 4.6: browsers must never come back over plain HTTP (camera and WebCrypto need
+	# a secure context). Plain HTTP on port 80 is redirected to HTTPS by Caddy automatically.
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy app:8000 {
+		# The app believes X-Forwarded-For only from this proxy (PHARMATRUST_TRUSTED_PROXIES), so the
+		# edge OVERWRITES whatever the client sent with the real peer address.
+		header_up X-Forwarded-For {remote_host}
+	}
 }
