@@ -20,6 +20,7 @@ dependencies = [
     "pydantic>=2.7,<3",
     "pydantic-settings>=2.3,<3",
     "uvicorn>=0.30",
+    "pycryptodome>=3.20",  # Shamir secret sharing of the master key (app/vault/escrow.py)
 ]
 
 [project.optional-dependencies]
@@ -30,7 +31,13 @@ dev = [
     "bandit>=1.7",
     "pip-audit>=2.7",
     "pre-commit>=3.7",
+    "pyjwt>=2.8",          # tests/test_degraded.py, tests/test_mes_flows.py, scripts/demo.py
+    "scikit-learn>=1.4",   # evaluation/protocol.py
+    "matplotlib>=3.8",     # evaluation/run_evaluation.py
+    "playwright>=1.45",    # tests/e2e (drives the locally installed Chrome, no download)
 ]
+
+postgres = ["psycopg[binary]>=3.1"]  # PostgreSQL deployments and tests/test_postgres.py
 
 [tool.setuptools.packages.find]
 include = ["app*"]
@@ -38,7 +45,11 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-markers = ["security: end-to-end security campaign (docs/security_campaign_results.md)"]
+markers = [
+    "postgres: real PostgreSQL, several instances (set PHARMATRUST_TEST_POSTGRES_URL)",
+    "security: end-to-end security campaign (docs/security_campaign_results.md)",
+    "e2e: real browser (Playwright + local Chrome) against a test server with fake biometrics",
+]
 
 [tool.ruff]
 line-length = 100

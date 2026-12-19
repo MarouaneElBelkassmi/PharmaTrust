@@ -4,10 +4,28 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
+
+
+def serialise(session: Session, key: str) -> None:
+    """Serialise a read-then-write section ACROSS application instances (improvements 3.1).
+
+    PostgreSQL: a transaction-scoped advisory lock on the key, released at commit. SQLite: one
+    host; writers in this process are already serialised by Database's lock."""
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+
+
+def upsert_insert(session: Session, table):
+    """INSERT ... ON CONFLICT for the session's dialect (SQLite and PostgreSQL)."""
+    if session.get_bind().dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    else:
+        from sqlalchemy.dialects.sqlite import insert
+    return insert(table)
 
 
 def make_engine(url: str) -> Engine:
