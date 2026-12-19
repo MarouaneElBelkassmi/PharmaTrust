@@ -6,54 +6,65 @@
     "eer_threshold": 1.5096211154228414,
     "n_genuine": 20000,
     "n_impostor": 20000,
+    "acquisition": {
+      "fta": 0.0,
+      "fte": 0.0,
+      "note": "scores drawn directly: no capture step, so FTA = FTE = 0 and FAR = FMR, FRR = FNMR"
+    },
     "operating_points": [
       {
-        "far_target": 0.01,
+        "fmr_target": 0.01,
         "threshold": 2.364955607848391,
-        "far": 0.01,
-        "far_ci": [
+        "fmr": 0.01,
+        "fmr_ci": [
           0.008667639013454015,
           0.011477547626198552
         ],
-        "frr": 0.2604,
-        "frr_ci": [
+        "fnmr": 0.2604,
+        "fnmr_ci": [
           0.2543280941930097,
           0.26654162585720104
         ],
+        "far": 0.01,
+        "frr": 0.2604,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": true
       },
       {
-        "far_target": 0.001,
+        "fmr_target": 0.001,
         "threshold": 3.0733503376776574,
-        "far": 0.001,
-        "far_ci": [
+        "fmr": 0.001,
+        "fmr_ci": [
           0.0006109296061736065,
           0.0015439984673203263
         ],
-        "frr": 0.5312,
-        "frr_ci": [
+        "fnmr": 0.5312,
+        "fnmr_ci": [
           0.5242548698360358,
           0.5381360573403926
         ],
+        "far": 0.001,
+        "frr": 0.5312,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": true
       },
       {
-        "far_target": 0.0001,
+        "fmr_target": 0.0001,
         "threshold": 4.087923070821299,
-        "far": 0.0001,
-        "far_ci": [
+        "fmr": 0.0001,
+        "fmr_ci": [
           1.2110693365417039e-05,
           0.0003611872030449162
         ],
-        "frr": 0.8567,
-        "frr_ci": [
+        "fnmr": 0.8567,
+        "fnmr_ci": [
           0.8517672568739052,
           0.861528807242082
         ],
+        "far": 0.0001,
+        "frr": 0.8567,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": false
@@ -65,54 +76,65 @@
     "eer_threshold": 1.0018217076959302,
     "n_genuine": 20000,
     "n_impostor": 20000,
+    "acquisition": {
+      "fta": 0.0,
+      "fte": 0.0,
+      "note": "scores drawn directly: no capture step, so FTA = FTE = 0 and FAR = FMR, FRR = FNMR"
+    },
     "operating_points": [
       {
-        "far_target": 0.01,
+        "fmr_target": 0.01,
         "threshold": 2.387040495006356,
-        "far": 0.01,
-        "far_ci": [
+        "fmr": 0.01,
+        "fmr_ci": [
           0.008667639013454015,
           0.011477547626198552
         ],
-        "frr": 0.6571,
-        "frr_ci": [
+        "fnmr": 0.6571,
+        "fnmr_ci": [
           0.6504739445822494,
           0.6636803602827097
         ],
+        "far": 0.01,
+        "frr": 0.6571,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": true
       },
       {
-        "far_target": 0.001,
+        "fmr_target": 0.001,
         "threshold": 3.091791956876574,
-        "far": 0.001,
-        "far_ci": [
+        "fmr": 0.001,
+        "fmr_ci": [
           0.0006109296061736065,
           0.0015439984673203263
         ],
-        "frr": 0.8671,
-        "frr_ci": [
+        "fnmr": 0.8671,
+        "fnmr_ci": [
           0.8623169341314757,
           0.8717760764164151
         ],
+        "far": 0.001,
+        "frr": 0.8671,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": true
       },
       {
-        "far_target": 0.0001,
+        "fmr_target": 0.0001,
         "threshold": 3.890842249501571,
-        "far": 0.0001,
-        "far_ci": [
+        "fmr": 0.0001,
+        "fmr_ci": [
           1.2110693365417039e-05,
           0.0003611872030449162
         ],
-        "frr": 0.97075,
-        "frr_ci": [
+        "fnmr": 0.97075,
+        "fnmr_ci": [
           0.9683201339644071,
           0.9730417024603202
         ],
+        "far": 0.0001,
+        "frr": 0.97075,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": false
@@ -124,54 +146,65 @@
     "eer_threshold": 6.372996577989152,
     "n_genuine": 20000,
     "n_impostor": 20000,
+    "acquisition": {
+      "fta": 0.0,
+      "fte": 0.0,
+      "note": "scores drawn directly: no capture step, so FTA = FTE = 0 and FAR = FMR, FRR = FNMR"
+    },
     "operating_points": [
       {
-        "far_target": 0.01,
+        "fmr_target": 0.01,
         "threshold": 8.345658973019423,
-        "far": 0.01,
-        "far_ci": [
+        "fmr": 0.01,
+        "fmr_ci": [
           0.008667639013454015,
           0.011477547626198552
         ],
-        "frr": 0.1055,
-        "frr_ci": [
+        "fnmr": 0.1055,
+        "fnmr_ci": [
           0.10127511358774592,
           0.10983994550700295
         ],
+        "far": 0.01,
+        "frr": 0.1055,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": true
       },
       {
-        "far_target": 0.001,
+        "fmr_target": 0.001,
         "threshold": 11.130454259482896,
-        "far": 0.001,
-        "far_ci": [
+        "fmr": 0.001,
+        "fmr_ci": [
           0.0006109296061736065,
           0.0015439984673203263
         ],
-        "frr": 0.3225,
-        "frr_ci": [
+        "fnmr": 0.3225,
+        "fnmr_ci": [
           0.31602300783827475,
           0.3290286249732123
         ],
+        "far": 0.001,
+        "frr": 0.3225,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": true
       },
       {
-        "far_target": 0.0001,
+        "fmr_target": 0.0001,
         "threshold": 13.009860859108523,
-        "far": 0.0001,
-        "far_ci": [
+        "fmr": 0.0001,
+        "fmr_ci": [
           1.2110693365417039e-05,
           0.0003611872030449162
         ],
-        "frr": 0.52745,
-        "frr_ci": [
+        "fnmr": 0.52745,
+        "fnmr_ci": [
           0.5205023620695868,
           0.5343896556071956
         ],
+        "far": 0.0001,
+        "frr": 0.52745,
         "n_genuine": 20000,
         "n_impostor": 20000,
         "measurable": false
@@ -193,11 +226,11 @@
       "numpy": "2.5.5",
       "scipy": "1.18.1",
       "matplotlib": "3.11.2",
-      "scikit-learn": "1.9.1",
+      "scikit-learn": "1.10.0",
       "pharmatrust": "0.1.0"
     },
-    "git_commit": "7ea687917dd29fc48f766239dd4e10c3a3a73a14",
-    "generated_at": "2026-12-11T10:42:46Z",
+    "git_commit": "8fc11c3e45d23ea1bbae0f5cc3379140b608f396",
+    "generated_at": "2026-12-19T18:21:59Z",
     "platform": "Windows-11-10.0.26300-SP0"
   }
 }

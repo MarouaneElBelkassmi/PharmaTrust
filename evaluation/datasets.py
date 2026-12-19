@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from app.biometric.face_checks import face_quality
-from app.biometric.fingerprint import fingerprint_quality
+from app.biometric.fingerprint import MIN_MINUTIAE, fingerprint_quality
 from app.portable import read_image
 
 
@@ -129,32 +129,60 @@ def index_fvc(root: Path) -> dict[str, list[Path]]:
     return {k: [p for _, p in sorted(v)] for k, v in sorted(found.items())}
 
 
+def _new_stats() -> dict:
+    return {"attempted": 0, "failed_to_acquire": 0, "identities": 0, "failed_to_enrol": 0}
+
+
+def _enrol(templates: dict, stats: dict, key: str, extracted: list) -> None:
+    """The first capture of an identity is its enrolment: if it fails, there is no reference.
+
+    Such an identity counts as a failure to enrol (FTE) and gives no genuine trial: the later
+    captures of someone who was never enrolled cannot be verified.
+    """
+    stats["identities"] += 1
+    if not extracted or extracted[0] is None:
+        stats["failed_to_enrol"] += 1
+        return
+    usable = [t for t in extracted if t is not None]
+    templates[key] = usable
+
+
 def extract_face_templates(index, backend):
     """Embeddings per person. Captures refused by the quality check count as failures to acquire."""
-    templates, stats = {}, {"attempted": 0, "failed_to_acquire": 0}
+    templates, stats = {}, _new_stats()
     for person, paths in index.items():
+        extracted = []
         for path in paths:
             stats["attempted"] += 1
             image = read_image(path)
             detections = backend.detect(image) if image is not None else []
             if image is None or not face_quality(image, detections).ok:
                 stats["failed_to_acquire"] += 1
+                extracted.append(None)
                 continue
             face = max(detections, key=lambda d: (d.box[2] - d.box[0]) * (d.box[3] - d.box[1]))
-            templates.setdefault(person, []).append(np.asarray(backend.embed(image, face)))
+            extracted.append(np.asarray(backend.embed(image, face)))
+        _enrol(templates, stats, person, extracted)
     return templates, stats
 
 
 def extract_finger_templates(index, extractor):
-    templates, stats = {}, {"attempted": 0, "failed_to_acquire": 0}
+    """Minutiae per finger. A capture with too few minutiae to compare is a failure to acquire."""
+    templates, stats = {}, _new_stats()
     for finger, paths in index.items():
+        extracted = []
         for path in paths:
             stats["attempted"] += 1
             image = read_image(path, cv2.IMREAD_GRAYSCALE)
-            if image is None or not fingerprint_quality(image).ok:
+            minutiae = (
+                extractor.extract(image)
+                if image is not None and fingerprint_quality(image).ok
+                else []
+            )
+            if len(minutiae) < MIN_MINUTIAE:
                 stats["failed_to_acquire"] += 1
+                extracted.append(None)
                 continue
-            minutiae = extractor.extract(image)
-            if minutiae:
-                templates.setdefault(finger, []).append(minutiae)
+            extracted.append(minutiae)
+        _enrol(templates, stats, finger, extracted)
     return templates, stats

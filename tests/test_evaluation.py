@@ -269,3 +269,75 @@ def test_real_results_must_go_to_a_real_results_folder(tmp_path, monkeypatch, ca
         ["real", "--face-dir", str(face), "--finger-dir", str(finger), "--out", str(tmp_path / "x")]
     )
     assert code == 2 and "folder named 'real'" in capsys.readouterr().out
+
+
+# ---- ISO/IEC 19795-1: FMR, FNMR, FTA, FTE and the FAR/FRR built from them ------------------------
+
+
+def test_fmr_and_fnmr_are_the_comparison_level_rates():
+    genuine, impostor = [0.9, 0.8, 0.4, 0.2], [0.1, 0.3, 0.6, 0.7, 0.05]
+    fmr, fnmr = metrics.fmr_fnmr_at(genuine, impostor, 0.5)
+    assert fmr == pytest.approx(2 / 5) and fnmr == pytest.approx(2 / 4)
+
+
+def test_failure_rates_are_failures_over_attempts():
+    assert metrics.failure_rate(3, 60) == pytest.approx(0.05)
+    assert metrics.failure_rate(0, 10) == 0.0
+    for failed, attempted in ((1, 0), (-1, 5), (6, 5)):
+        with pytest.raises(ValueError):
+            metrics.failure_rate(failed, attempted)
+
+
+def test_far_and_frr_include_the_failures_to_acquire():
+    far, frr = metrics.system_far_frr(fmr=0.01, fnmr=0.05, fta=0.1)
+    assert far == pytest.approx(0.009)  # an unacquired capture never lets an impostor in
+    assert frr == pytest.approx(0.1 + 0.05 * 0.9)  # and always turns a genuine user away
+    assert metrics.system_far_frr(0.01, 0.05, 0.0) == pytest.approx((0.01, 0.05))
+    with pytest.raises(ValueError):
+        metrics.system_far_frr(0.01, 0.05, 1.5)
+
+
+def test_a_person_whose_enrolment_capture_fails_counts_as_a_failure_to_enrol(tmp_path):
+    import cv2
+
+    from tests.fakes import FakeFaceBackend, make_face_image
+
+    index = {}
+    for person, identity, first in (("ok", 5, {}), ("ko", 6, {"blur": 4})):
+        index[person] = []
+        for n, kwargs in enumerate((first, {}, {})):
+            path = tmp_path / f"{person}{n}.png"
+            cv2.imwrite(str(path), make_face_image(identity, **kwargs))
+            index[person].append(path)
+    templates, stats = datasets.extract_face_templates(index, FakeFaceBackend())
+    assert list(templates) == ["ok"]  # never enrolled: no reference, no genuine trial
+    assert stats["identities"] == 2 and stats["failed_to_enrol"] == 1
+    assert stats["attempted"] == 6 and stats["failed_to_acquire"] == 1
+
+
+def test_a_fingerprint_capture_without_enough_minutiae_is_a_failure_to_acquire(tmp_path):
+    import cv2
+
+    from app.biometric.fingerprint import FingerprintExtractor
+    from evaluation.synthetic import synth_fingerprint
+
+    blank = np.full((300, 300), 255, np.uint8)
+    paths = []
+    for n, image in enumerate((synth_fingerprint(1), synth_fingerprint(1), blank)):
+        paths.append(tmp_path / f"f{n}.png")
+        cv2.imwrite(str(paths[-1]), image)
+    templates, stats = datasets.extract_finger_templates({"f1": paths}, FingerprintExtractor())
+    assert stats["attempted"] == 3 and stats["failed_to_acquire"] == 1
+    assert stats["failed_to_enrol"] == 0 and len(templates["f1"]) == 2
+
+
+def test_every_operating_point_reports_fmr_fnmr_far_and_frr(tmp_path):
+    out = tmp_path / "synthetic_ridges"
+    assert run_cli(["synthetic-ridges", "--out", str(out)]) == 0
+    result = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    summary = result["fingerprint"]
+    acq = summary["acquisition"]
+    assert {"fta", "fte", "attempted", "failed_to_acquire", "failed_to_enrol"} <= set(acq)
+    for point in summary["operating_points"]:
+        far, frr = metrics.system_far_frr(point["fmr"], point["fnmr"], acq["fta"])
+        assert point["far"] == pytest.approx(far) and point["frr"] == pytest.approx(frr)

@@ -73,16 +73,64 @@ def provenance() -> dict:
 SYNTHETIC_BANNER = "SYNTHETIC PIPELINE CHECK: NOT BIOMETRIC PERFORMANCE"
 
 
-def _summary(genuine, impostor) -> dict:
+NO_ACQUISITION = {
+    "fta": 0.0,
+    "fte": 0.0,
+    "note": "scores drawn directly: no capture step, so FTA = FTE = 0 and FAR = FMR, FRR = FNMR",
+}
+
+
+def acquisition(stats: dict) -> dict:
+    """FTA and FTE of one modality from the counts kept by evaluation.datasets."""
+    return {
+        "fta": metrics.failure_rate(stats["failed_to_acquire"], stats["attempted"]),
+        "fte": metrics.failure_rate(stats["failed_to_enrol"], stats["identities"]),
+        **stats,
+    }
+
+
+def combined_acquisition(*parts: dict) -> dict:
+    """Fusion needs every modality: a transaction fails if any capture fails (independence)."""
+    fta_ok, fte_ok = 1.0, 1.0
+    for part in parts:
+        fta_ok *= 1 - part["fta"]
+        fte_ok *= 1 - part["fte"]
+    return {
+        "fta": 1 - fta_ok,
+        "fte": 1 - fte_ok,
+        "note": "every modality must be captured; modalities assumed independent",
+    }
+
+
+def _point(genuine, impostor, fmr_target: float, fta: float) -> dict:
+    p = metrics.operating_point(genuine, impostor, fmr_target)
+    far, frr = metrics.system_far_frr(p.far, p.frr, fta)
+    return {
+        "fmr_target": fmr_target,
+        "threshold": p.threshold,
+        "fmr": p.far,
+        "fmr_ci": p.far_ci,
+        "fnmr": p.frr,
+        "fnmr_ci": p.frr_ci,
+        "far": far,
+        "frr": frr,
+        "n_genuine": p.n_genuine,
+        "n_impostor": p.n_impostor,
+        "measurable": p.measurable,
+    }
+
+
+def _summary(genuine, impostor, acq: dict | None = None) -> dict:
+    """EER and operating points. FMR/FNMR are per comparison; FAR/FRR add the FTA (ISO 19795-1)."""
+    acq = acq or NO_ACQUISITION
     eer_value, eer_threshold = metrics.eer(genuine, impostor)
     return {
         "eer": eer_value,
         "eer_threshold": eer_threshold,
         "n_genuine": int(len(genuine)),
         "n_impostor": int(len(impostor)),
-        "operating_points": [
-            metrics.operating_point(genuine, impostor, t).__dict__ for t in TARGETS
-        ],
+        "acquisition": acq,
+        "operating_points": [_point(genuine, impostor, t, acq["fta"]) for t in TARGETS],
     }
 
 
@@ -140,11 +188,12 @@ def run_synthetic_scores(out: Path) -> int:
 
 def run_synthetic_ridges(out: Path, fingers: int = 24) -> int:
     """A REAL run of the fingerprint baseline on SYNTHETIC ridge images (mechanics, not accuracy)."""  # noqa: E501
-    from app.biometric.fingerprint import FingerprintExtractor, match_minutiae
+    from app.biometric.fingerprint import MIN_MINUTIAE, FingerprintExtractor, match_minutiae
     from evaluation.synthetic import impression, synth_fingerprint
 
     extractor, rng = FingerprintExtractor(), np.random.default_rng(7)
     templates = {}
+    stats = {"attempted": 0, "failed_to_acquire": 0, "identities": fingers, "failed_to_enrol": 0}
     for seed in range(fingers):
         base = synth_fingerprint(seed)
         shots = [base] + [
@@ -157,7 +206,13 @@ def run_synthetic_ridges(out: Path, fingers: int = 24) -> int:
             )
             for _ in range(2)
         ]
-        templates[seed] = [extractor.extract(s) for s in shots]
+        extracted = [extractor.extract(s) for s in shots]
+        stats["attempted"] += len(extracted)
+        stats["failed_to_acquire"] += sum(len(m) < MIN_MINUTIAE for m in extracted)
+        if len(extracted[0]) < MIN_MINUTIAE:  # the enrolment capture failed: no reference
+            stats["failed_to_enrol"] += 1
+            continue
+        templates[seed] = extracted
     genuine = [
         match_minutiae(t[i], t[j]) for t in templates.values() for i, j in ((0, 1), (0, 2), (1, 2))
     ]
@@ -172,7 +227,7 @@ def run_synthetic_ridges(out: Path, fingers: int = 24) -> int:
         "banner": SYNTHETIC_BANNER + ": synthetic ridge images, baseline matcher",
         "fingers": fingers,
         "minutiae_per_image_mean": float(np.mean([len(m) for t in templates.values() for m in t])),
-        "fingerprint": _summary(np.array(genuine), np.array(impostor)),
+        "fingerprint": _summary(np.array(genuine), np.array(impostor), acquisition(stats)),
     }
     _write(
         out,
@@ -269,6 +324,7 @@ def run_real(face_dir: Path, finger_dir: Path, out: Path) -> int:
     g_test, i_test = protocol.build_trials(
         pick(test), faces, fingers, face_cmp, match_minutiae, max_impostor=100_000, seed=2
     )
+    face_acq, fp_acq = acquisition(face_stats), acquisition(fp_stats)
     params = ((i_dev[:, 0].mean(), i_dev[:, 0].std()), (i_dev[:, 1].mean(), i_dev[:, 1].std()))
     fg, fi = protocol.fused(g_test, *params, weights), protocol.fused(i_test, *params, weights)
     result = {
@@ -277,9 +333,9 @@ def run_real(face_dir: Path, finger_dir: Path, out: Path) -> int:
         "fingerprint_stats": fp_stats,
         "identities": {"dev": len(dev), "test": len(test)},
         "fusion_weights": list(weights),
-        "face": _summary(g_test[:, 0], i_test[:, 0]),
-        "fingerprint": _summary(g_test[:, 1], i_test[:, 1]),
-        "fusion": _summary(fg, fi),
+        "face": _summary(g_test[:, 0], i_test[:, 0], face_acq),
+        "fingerprint": _summary(g_test[:, 1], i_test[:, 1], fp_acq),
+        "fusion": _summary(fg, fi, combined_acquisition(face_acq, fp_acq)),
         "limits": "chimeric subjects assume independence of face and fingerprint",
         "calibration_files": [str(cal), str(pol)],
     }
