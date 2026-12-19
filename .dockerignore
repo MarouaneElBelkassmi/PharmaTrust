@@ -1,0 +1,15 @@
+# Never send key material or local data to the Docker build context.
+.git
+secrets
+shares
+pki
+data
+demo
+anchor
+models
+evaluation/results
+**/__pycache__
+*.db
+*.key
+*.key.json
+*.key.pem

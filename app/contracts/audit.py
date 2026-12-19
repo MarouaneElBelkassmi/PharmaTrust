@@ -69,8 +69,29 @@ class AuditEventPage(StrictModel):
     next_seq: int | None = Field(default=None, description="Pass as since_seq for the next page.")
 
 
+class AuditStats(StrictModel):
+    """Operational counts for the auditor: no person, score or biometric data."""
+
+    attack_alerts: int = Field(ge=0)
+    alerts_by_cause: dict[str, int]
+    biometric_lockouts: int = Field(ge=0)
+    suspensions: int = Field(ge=0)
+
+
 class ChainVerification(StrictModel):
     valid: bool
     checked_events: int = Field(ge=0)
     first_broken_seq: int | None = None
     last_checkpoint_seq: int | None = None
+    anchor_seq: int | None = Field(
+        default=None,
+        description="Highest event recorded in the external anchor (None: no anchor configured).",
+    )
+    truncated: bool = Field(
+        default=False,
+        description="True when anchored events are missing from the log (tail deleted).",
+    )
+    anchor_missing: bool = Field(
+        default=False,
+        description="True when an anchor is configured but its file is gone or empty.",
+    )

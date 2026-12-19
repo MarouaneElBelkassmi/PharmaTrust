@@ -11,6 +11,23 @@ from app.crypto.clock import ManualClock
 from app.main import create_app
 
 
+def expose_to_other_users(path) -> None:
+    """Test helper: make a file readable by other accounts (chmod 644 / Users:R on Windows)."""
+    import os
+    import subprocess
+
+    from app.portable import IS_WINDOWS, _system32
+
+    if IS_WINDOWS:
+        subprocess.run(  # noqa: S603 - fixed system binary
+            [_system32("icacls.exe"), str(path), "/grant", "*S-1-5-32-545:R"],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        os.chmod(path, 0o644)
+
+
 def make_settings(**overrides) -> Settings:
     base = {"allow_ephemeral_keys": True, "enable_rate_limit": False}
     base.update(overrides)
@@ -153,7 +170,7 @@ def make_user(app, roles, *, employee_number=None, active=True) -> TestUser:
 
 from uuid import uuid4 as _uuid4  # noqa: E402
 
-from app.biometric.binding import sample_digest  # noqa: E402
+from app.biometric.binding import sample_message  # noqa: E402
 from app.contracts.biometric import BiometricSample  # noqa: E402
 from app.contracts.common import Modality  # noqa: E402
 from tests.fakes import make_face_image, make_finger_image, png_b64  # noqa: E402
@@ -186,7 +203,7 @@ def signed_sample(user, modality, image, challenge_id, *, extra=None, key=None) 
         captured_at="2026-11-30T12:00:00+00:00",
         workstation_signature="placeholder",
     )
-    message = f"sample|{challenge_id}|{modality.value}|{sample_digest(sample)}".encode()
+    message = sample_message(challenge_id, modality.value, sample)
     signature = b64e(sign_raw(key or user.private_key, message))
     return {**sample.model_dump(mode="json"), "workstation_signature": signature}
 
@@ -194,10 +211,11 @@ def signed_sample(user, modality, image, challenge_id, *, extra=None, key=None) 
 def probe_samples(user, challenge, *, face_id, finger_id, face_kwargs=None, finger_kwargs=None):
     """Signed face + fingerprint captures for a challenge dict (with a head-turn frame)."""
     face_kwargs = face_kwargs or {}
-    instruction = challenge.get("liveness_instruction")
-    yaw = {"turn_left": -0.3, "turn_right": 0.3}.get(instruction, 0.0)
-    extra = [
-        make_face_image(face_id, yaw=yaw, **{k: v for k, v in face_kwargs.items() if k != "yaw"})
+    sequence = challenge.get("liveness_sequence") or [challenge.get("liveness_instruction")]
+    others = {k: v for k, v in face_kwargs.items() if k != "yaw"}
+    extra = [  # one head-turn frame per prompt, in order (A19)
+        make_face_image(face_id, yaw={"turn_left": -0.3, "turn_right": 0.3}.get(d, 0.0), **others)
+        for d in sequence
     ]
     return [
         signed_sample(
@@ -287,7 +305,9 @@ def propose_change(
     return client.post(f"{API}/formulas/{formula_id}/change-requests", json=body, headers=headers)
 
 
-def approve_change(client, user, change_request, *, face_id=5, finger_id=5, headers=None):
+def approve_change(
+    client, user, change_request, *, face_id=5, finger_id=5, headers=None, face_kwargs=None
+):
     headers = headers or user.login(client)
     request_hash = approval_request_hash(
         change_request["change_request_id"], change_request["request_hash"]
@@ -295,7 +315,9 @@ def approve_change(client, user, change_request, *, face_id=5, finger_id=5, head
     challenge = client.post(f"{API}/auth/challenge", json={"purpose": "N4"}).json()
     body = {
         "proof": user.proof(challenge, request_hash),
-        "samples": probe_samples(user, challenge, face_id=face_id, finger_id=finger_id),
+        "samples": probe_samples(
+            user, challenge, face_id=face_id, finger_id=finger_id, face_kwargs=face_kwargs
+        ),
     }
     return client.post(
         f"{API}/change-requests/{change_request['change_request_id']}/approve",
@@ -333,8 +355,20 @@ def fallback_body(
     }
 
 
-def post_fallback(client, signer, cosigner, change_request, **kwargs):
+def authorise_fallback(client, subject, change_request, *, headers=None, reason="checked on site"):
+    """What a sec_admin does before a LOCKED approver may use the alternative method."""
+    headers = headers or user_headers(client.app, Role.SEC_ADMIN)[0]
+    return client.post(
+        f"{API}/change-requests/{change_request['change_request_id']}/fallback-authorisations",
+        json={"subject_id": str(subject.subject_id), "reason": reason},
+        headers=headers,
+    )
+
+
+def post_fallback(client, signer, cosigner, change_request, *, authorise=True, **kwargs):
     headers = kwargs.pop("headers", None) or signer.login(client)
+    if authorise:
+        authorise_fallback(client, signer, change_request)
     body = fallback_body(client, signer, cosigner, change_request, **kwargs)
     return client.post(
         f"{API}/change-requests/{change_request['change_request_id']}/fallback-cosign",

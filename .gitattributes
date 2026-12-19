@@ -1,0 +1,14 @@
+# Line endings: LF in the repository and in every checkout, whatever core.autocrlf says, so that
+# shell scripts run in Linux containers and file hashes are identical on Linux and Windows.
+* text=auto eol=lf
+*.sh text eol=lf
+# Windows-only scripts keep CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+# Binary files: never converted
+*.png binary
+*.jpg binary
+*.onnx binary
+*.db binary
+*.zip binary

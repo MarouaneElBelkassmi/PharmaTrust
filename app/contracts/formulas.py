@@ -60,10 +60,90 @@ class FallbackCosign(StrictModel):
     reason: str = Field(min_length=3, max_length=512)
 
 
+class FallbackAuthorisationRequest(StrictModel):
+    """A sec_admin allows ONE locked approver to use the alternative method for ONE request."""
+
+    subject_id: UUID
+    reason: str = Field(min_length=3, max_length=512)
+
+
+class FallbackAuthorisationOut(StrictModel):
+    authorisation_id: UUID
+    subject_id: UUID
+    change_request_id: UUID
+    expires_at: datetime
+
+
+class FallbackRequestCreate(StrictModel):
+    """A LOCKED approver asks a sec_admin for an exception (improvements 4.2)."""
+
+    reason: str = Field(min_length=3, max_length=512)
+
+
+class FallbackRequestOut(StrictModel):
+    request_id: UUID
+    change_request_id: UUID
+    status: Literal["pending"]
+
+
+class FallbackRequestItem(StrictModel):
+    """What the sec_admin needs to decide: the change, who asks, and whether they ARE locked."""
+
+    request_id: UUID
+    change_request_id: UUID
+    formula_id: str
+    parameter: str
+    new_value: str
+    unit: str
+    subject_id: UUID = Field(description="Pseudonymous ID of the approver who asks.")
+    requester_locked: bool = Field(
+        description="True when the approver's biometrics are locked (otherwise: no reason)."
+    )
+    reason: str
+    requested_at: datetime
+
+
+class FallbackRequestPage(StrictModel):
+    items: list[FallbackRequestItem]
+
+
+ChangeStatus = Literal["pending_approval", "approved_active", "applied", "refused"]
+
+
+class ChangeRequestDetail(StrictModel):
+    """What an approver needs to SEE and RECOMPUTE before signing: every hashed field."""
+
+    change_request_id: UUID
+    formula_id: str
+    base_version: int
+    parameter: str
+    current_value: str | None = Field(
+        description="Value in the base version, for context (not part of the hash)."
+    )
+    new_value: str
+    unit: str
+    reason: str
+    change_reference: str
+    level: Level
+    status: ChangeStatus
+    request_hash: Sha256Hex = Field(
+        description="Recompute it from the fields above (same canonical JSON as the proposal) "
+        "and refuse to sign if it differs."
+    )
+    author_id: UUID
+    created_at: datetime
+    exception: bool = False
+    proposal_assertion_jws: str | None = None
+
+
+class ChangeRequestList(StrictModel):
+    items: list[ChangeRequestDetail]
+
+
 class ChangeRequestOut(StrictModel):
     change_request_id: UUID
     formula_id: str
-    status: Literal["pending_approval", "approved_active", "applied", "refused"]
+    status: ChangeStatus
     level: Level
     request_hash: Sha256Hex
     created_at: datetime

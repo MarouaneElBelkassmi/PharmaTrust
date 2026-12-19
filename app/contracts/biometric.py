@@ -32,7 +32,8 @@ class BiometricSample(StrictModel):
     workstation_signature: str = Field(
         min_length=1,
         description="User-key signature (raw r||s, base64) over "
-        "'sample|challenge_id|modality|digest', digest = SHA-256 of the image and extra frames.",
+        "'sample-v2|challenge_id|modality|digest', digest = SHA-256 of the image and extra "
+        "frames, each prefixed with its length on 8 bytes big-endian.",
     )
 
     @model_validator(mode="after")

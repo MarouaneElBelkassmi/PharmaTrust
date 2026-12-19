@@ -24,6 +24,7 @@ from app.crypto.clock import Clock
 from app.crypto.ecdsa import generate_private_key
 from app.db import Database
 from app.pki.models import Base, IssuedCertificateRow
+from app.portable import write_private_file
 
 log = logging.getLogger(__name__)
 
@@ -147,12 +148,10 @@ def write_hierarchy(out_dir: Path) -> HierarchyPaths:
     online.mkdir(parents=True, exist_ok=True)
     root, root_key, intermediate, intermediate_key = generate_hierarchy()
     pem = serialization.Encoding.PEM
-    (offline / "root.key").write_bytes(_pem_key(root_key))
-    (offline / "root.key").chmod(0o600)
+    write_private_file(offline / "root.key", _pem_key(root_key))
     (online / "root.crt").write_bytes(root.public_bytes(pem))
     (online / "intermediate.crt").write_bytes(intermediate.public_bytes(pem))
-    (online / "intermediate.key").write_bytes(_pem_key(intermediate_key))
-    (online / "intermediate.key").chmod(0o600)
+    write_private_file(online / "intermediate.key", _pem_key(intermediate_key))
     return HierarchyPaths(root_key=offline / "root.key", online_dir=online)
 
 

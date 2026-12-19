@@ -16,9 +16,21 @@ class ChallengeResponse(StrictModel):
     challenge_id: str
     nonce_b64: str = Field(description="Random nonce the client must sign. Single use.")
     expires_at: datetime = Field(description="Challenge validity: 60 s after issue.")
+    server_time: datetime = Field(
+        description=(
+            "Server clock at issue. The workstation timestamps its proof with this clock "
+            "(local time + measured offset), so a wrong local clock does not refuse it."
+        )
+    )
     liveness_instruction: Literal["turn_left", "turn_right", "blink"] | None = Field(
         default=None,
-        description="Face movement challenge, set for N3 and N4 only (baseline liveness check).",
+        description="Face movement challenge, set for N3 and N4 only: the FIRST prompt of "
+        "liveness_sequence (kept for clients that know a single prompt).",
+    )
+    liveness_sequence: list[Literal["turn_left", "turn_right"]] = Field(
+        default_factory=list,
+        description="Every head turn asked, in order (LIVENESS_PROMPTS, default 1). The face "
+        "sample carries one extra frame per prompt, in this order.",
     )
 
 

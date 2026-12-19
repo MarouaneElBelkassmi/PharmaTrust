@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.contracts.common import LifecycleState as S
@@ -85,6 +85,13 @@ class IdentityService:
             kind=row.kind,
             update_pending=bool(row.update_pending),
         )
+
+    def demo_account_count(self) -> int:
+        """Accounts created by scripts/seed_demo.py (employee number DEMO-...)."""
+        with self.db.session() as s:
+            return s.scalar(
+                select(func.count()).where(EmployeeMappingRow.employee_number.like("DEMO-%"))
+            )
 
     def create_subject(
         self,
