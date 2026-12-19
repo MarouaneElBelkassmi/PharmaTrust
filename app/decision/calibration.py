@@ -31,7 +31,7 @@ class Calibration:
 
     @classmethod
     def load(cls, path: Path) -> "Calibration":
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
         return cls(**{f.name: data[f.name] for f in fields(cls) if f.name in data})
 
 
@@ -46,7 +46,7 @@ class ThresholdPolicy:
 
     @classmethod
     def load(cls, path: Path) -> "ThresholdPolicy":
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
         return cls(**{f.name: data[f.name] for f in fields(cls) if f.name in data})
 
 

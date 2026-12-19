@@ -13,6 +13,7 @@ import numpy as np
 
 from app.biometric.face_checks import face_quality
 from app.biometric.fingerprint import fingerprint_quality
+from app.portable import read_image
 
 
 @dataclass(frozen=True)
@@ -110,7 +111,7 @@ def index_lfw(root: Path, min_images: int = 2) -> dict[str, list[Path]]:
     index = {}
     for folder in sorted(Path(root).iterdir()):
         if folder.is_dir():
-            images = sorted(folder.glob("*.jpg"))
+            images = sorted(p for p in folder.iterdir() if p.suffix.lower() == ".jpg")
             if len(images) >= min_images:
                 index[folder.name] = images
     return index
@@ -134,7 +135,7 @@ def extract_face_templates(index, backend):
     for person, paths in index.items():
         for path in paths:
             stats["attempted"] += 1
-            image = cv2.imread(str(path))
+            image = read_image(path)
             detections = backend.detect(image) if image is not None else []
             if image is None or not face_quality(image, detections).ok:
                 stats["failed_to_acquire"] += 1
@@ -149,7 +150,7 @@ def extract_finger_templates(index, extractor):
     for finger, paths in index.items():
         for path in paths:
             stats["attempted"] += 1
-            image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+            image = read_image(path, cv2.IMREAD_GRAYSCALE)
             if image is None or not fingerprint_quality(image).ok:
                 stats["failed_to_acquire"] += 1
                 continue

@@ -115,6 +115,6 @@ def write_calibration(
         n4=metrics.threshold_at_far(scores, 1e-4),
     )
     cal_path, pol_path = out_dir / "calibration.json", out_dir / "threshold_policy.json"
-    cal_path.write_text(json.dumps(calibration.__dict__, indent=2))
-    pol_path.write_text(json.dumps(policy.__dict__, indent=2))
+    cal_path.write_text(json.dumps(calibration.__dict__, indent=2), encoding="utf-8", newline="\n")
+    pol_path.write_text(json.dumps(policy.__dict__, indent=2), encoding="utf-8", newline="\n")
     return cal_path, pol_path

@@ -7,10 +7,12 @@ attacker learns nothing from the message (hard rule 3). Causes go to the audit l
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.auth.challenges import ChallengeLimitReached
 from app.auth.proofs import AuthRefused
 from app.biometric.errors import AcquisitionError, BiometricUnavailable
 from app.contracts.common import AcquisitionErrorResponse, ErrorResponse
 from app.domain_errors import Conflict, InvalidRequest, PolicyViolation
+from app.formula.integrity import FormulaIntegrityError
 from app.formula.service import NotFoundError
 from app.identity.rules import SeparationOfDutiesError
 from app.identity.service import IllegalTransition, SubjectNotFound
@@ -76,6 +78,7 @@ def install_error_handlers(app: FastAPI) -> None:
     add(PkiError, 422, "invalid_request")
     add(InvalidRequest, 422, "invalid_request")
     add(BiometricUnavailable, 503, "biometric_unavailable")
+    add(FormulaIntegrityError, 503, "integrity_check_failed")  # never the tampered values
 
     async def acquisition_handler(_: Request, exc: AcquisitionError) -> JSONResponse:
         return JSONResponse(
@@ -83,3 +86,11 @@ def install_error_handlers(app: FastAPI) -> None:
         )
 
     app.add_exception_handler(AcquisitionError, acquisition_handler)
+
+    async def challenge_limit_handler(_: Request, __: ChallengeLimitReached) -> JSONResponse:
+        # Same body as the rate limiter: the client only learns to slow down.
+        return JSONResponse(
+            status_code=429, content={"error": "rate_limited"}, headers={"Retry-After": "60"}
+        )
+
+    app.add_exception_handler(ChallengeLimitReached, challenge_limit_handler)

@@ -2,7 +2,6 @@
 
 import base64
 import os
-import stat
 from datetime import date, timedelta
 from uuid import uuid4
 
@@ -17,9 +16,10 @@ from app.contracts.common import LifecycleState as S
 from app.contracts.common import Modality, Role
 from app.crypto.clock import Clock
 from app.main import create_app
+from app.portable import private_file_problem
 from app.retention import run_expiry
 from app.vault.service import KeyDestroyed, Vault, VaultError, generate_master_key_file
-from tests.helpers import API, make_app, make_subject, user_headers
+from tests.helpers import API, expose_to_other_users, make_app, make_subject, user_headers
 
 MARKER = 0.123456789
 MODEL = "arcface-test-v1"
@@ -107,7 +107,7 @@ def test_audit_log_is_signed_with_the_vault_key(services):
 def test_master_key_file_is_created_private_and_loaded(tmp_path, services):
     path = tmp_path / "secrets" / "master.key"
     generate_master_key_file(path)
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert private_file_problem(path) is None  # mode 0600 on POSIX, owner-only ACL on Windows
     vault = Vault.from_file(path, services.vault.db, Clock())
     assert len(vault.generate_data_key("x")) == 32
 
@@ -115,7 +115,7 @@ def test_master_key_file_is_created_private_and_loaded(tmp_path, services):
 def test_master_key_file_readable_by_others_is_refused(tmp_path, services):
     path = tmp_path / "master.key"
     generate_master_key_file(path)
-    path.chmod(0o644)
+    expose_to_other_users(path)  # chmod 644 on POSIX, Users:R ACL entry on Windows
     with pytest.raises(VaultError):
         Vault.from_file(path, services.vault.db, Clock())
 

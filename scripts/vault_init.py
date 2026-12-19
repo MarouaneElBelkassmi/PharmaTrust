@@ -2,8 +2,9 @@
 
     python scripts/vault_init.py [--out secrets/master.key]
 
-Then set PHARMATRUST_VAULT_MASTER_KEY_FILE to that path. The file is git-ignored; back it up
-offline: without it every encrypted template is lost.
+Then set PHARMATRUST_VAULT_MASTER_KEY_FILE to that path. The file is git-ignored. Without it
+every encrypted template is lost: split it among custodians with scripts/split_master_key.py
+(3 of 5 by default) and rebuild it with scripts/restore_master_key.py.
 """
 
 import argparse

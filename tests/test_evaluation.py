@@ -231,8 +231,41 @@ def test_real_run_without_datasets_explains_what_to_download(tmp_path, capsys):
             "--finger-dir",
             str(tmp_path / "nope2"),
             "--out",
-            str(tmp_path),
+            str(tmp_path / "real"),
         ]
     )
     assert code == 2
     assert "DATASETS.md" in capsys.readouterr().out
+
+
+# ---- improvements 6.1: provenance on every result, synthetic and real kept apart --------------
+
+
+def test_every_result_records_its_tools_parameters_and_banner(tmp_path):
+    import json
+
+    out = tmp_path / "synthetic_scores"
+    assert run_cli(["synthetic-scores", "--out", str(out)]) == 0
+    result = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    provenance = result["provenance"]
+    assert provenance["command"][:1] == ["synthetic-scores"]
+    for tool in ("python", "numpy", "scipy", "matplotlib", "pharmatrust"):
+        assert provenance["versions"][tool], tool
+    assert provenance["generated_at"].endswith("Z") and provenance["platform"]
+    assert result["synthetic"] is True and "NOT BIOMETRIC PERFORMANCE" in result["banner"]
+
+
+def test_synthetic_results_cannot_be_written_into_a_real_results_folder(tmp_path):
+    assert run_cli(["synthetic-scores", "--out", str(tmp_path / "real" / "scores")]) == 2
+    assert not (tmp_path / "real").exists()
+
+
+def test_real_results_must_go_to_a_real_results_folder(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PHARMATRUST_FACE_MODEL_DIR", str(tmp_path))
+    face, finger = tmp_path / "lfw", tmp_path / "fvc"
+    face.mkdir()
+    finger.mkdir()
+    code = run_cli(
+        ["real", "--face-dir", str(face), "--finger-dir", str(finger), "--out", str(tmp_path / "x")]
+    )
+    assert code == 2 and "folder named 'real'" in capsys.readouterr().out

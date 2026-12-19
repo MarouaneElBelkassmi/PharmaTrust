@@ -26,6 +26,50 @@ from scipy.stats import norm  # noqa: E402
 from evaluation import metrics, protocol  # noqa: E402
 
 TARGETS = (1e-2, 1e-3, 1e-4)
+_COMMAND: list[str] = []  # set by main(): recorded in every results.json (improvements 6.1)
+
+
+def _git_commit(root: Path) -> str:
+    """HEAD commit read from .git (no subprocess); "unknown" outside a git checkout."""
+    git = root / ".git"
+    try:
+        head = (git / "HEAD").read_text(encoding="utf-8").strip()
+        if not head.startswith("ref: "):
+            return head
+        ref = head[5:]
+        loose = git / ref
+        if loose.is_file():
+            return loose.read_text(encoding="utf-8").strip()
+        for line in (git / "packed-refs").read_text(encoding="utf-8").splitlines():
+            if line.endswith(" " + ref):
+                return line.split()[0]
+    except OSError:
+        pass
+    return "unknown"
+
+
+def provenance() -> dict:
+    """Tool versions, command, time and platform, so a result can be traced and re-run."""
+    import platform
+    from datetime import UTC, datetime
+    from importlib.metadata import PackageNotFoundError, version
+
+    versions = {"python": platform.python_version()}
+    for package in ("numpy", "scipy", "matplotlib", "scikit-learn", "pharmatrust"):
+        try:
+            versions[package] = version(package)
+        except PackageNotFoundError:
+            versions[package] = "not installed"
+    commit = _git_commit(Path(__file__).resolve().parent.parent)
+    return {
+        "command": list(_COMMAND),
+        "versions": versions,
+        "git_commit": commit,
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "platform": platform.platform(),
+    }
+
+
 SYNTHETIC_BANNER = "SYNTHETIC PIPELINE CHECK: NOT BIOMETRIC PERFORMANCE"
 
 
@@ -61,8 +105,11 @@ def _det_plot(path: Path, curves: dict, title: str) -> None:
 
 
 def _write(out: Path, result: dict, curves: dict, title: str) -> None:
+    result["provenance"] = provenance()
     out.mkdir(parents=True, exist_ok=True)
-    (out / "results.json").write_text(json.dumps(result, indent=2, default=float))
+    (out / "results.json").write_text(
+        json.dumps(result, indent=2, default=float), encoding="utf-8", newline="\n"
+    )
     _det_plot(out / "det.png", curves, title)
 
 
@@ -161,9 +208,12 @@ def run_lab_synthetic(out: Path) -> int:
         "banner": SYNTHETIC_BANNER + ": random unit vectors, 1:N lab experiment",
         "threshold_far_1pct": threshold,
         "rows": rows,
+        "provenance": provenance(),
     }
     out.mkdir(parents=True, exist_ok=True)
-    (out / "results.json").write_text(json.dumps(result, indent=2, default=float))
+    (out / "results.json").write_text(
+        json.dumps(result, indent=2, default=float), encoding="utf-8", newline="\n"
+    )
     fig, ax = plt.subplots(figsize=(5, 3.5))
     ax.plot(sizes, [r["false_identification_rate"] for r in rows], "o-", label="FPIR (measured)")
     ax.plot(sizes, [r["expected_fpir_from_far"] for r in rows], "--", label="1-(1-FAR)^N")
@@ -258,6 +308,15 @@ def main(argv=None) -> int:
             p.add_argument("--face-dir", type=Path, required=True)
             p.add_argument("--finger-dir", type=Path, required=True)
     args = parser.parse_args(argv)
+    _COMMAND[:] = list(argv if argv is not None else sys.argv[1:])
+    # 6.1: synthetic and real results never share a folder
+    in_real_folder = "real" in Path(args.out).resolve().parts
+    if args.mode == "real" and not in_real_folder:
+        print("Real results go to a folder named 'real' (e.g. evaluation/results/real).")
+        return 2
+    if args.mode != "real" and in_real_folder:
+        print("Synthetic results never go to a folder named 'real'.")
+        return 2
     if args.mode == "synthetic-scores":
         return run_synthetic_scores(args.out)
     if args.mode == "synthetic-ridges":

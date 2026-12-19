@@ -2,16 +2,19 @@
 
 - 3 consecutive biometric refusals: biometrics are LOCKED for a while (default 15 min). The
   person keeps their certificate, so the non-biometric alternative stays available.
-- A presentation attack (failed PAD): the account is SUSPENDED at once and sec_admin is alerted
-  through an ATTACK_ALERT audit event. Reactivation is a sec_admin decision.
+- A presentation attack (failed PAD, A4): the PAD is an unvalidated heuristic, so one failure may
+  be an honest user (reflections, lighting, blur). It LOCKS biometrics like 3 refusals do (the
+  certificate + PIN alternative stays available) and raises an ATTACK_ALERT. A SECOND failure
+  within PAD_REPEAT_WINDOW_SECONDS (24 h) SUSPENDS the account (ATTACK_ALERT again);
+  reactivation is a sec_admin decision and clears the lock.
 - 3 consecutive wrong PINs: treated as PIN guessing, the account is SUSPENDED.
 - Bad captures (acquisition errors) never count: they are not a decision on the person.
 
-In memory, one process (limit): a multi-instance deployment needs shared state.
+Counters and lockouts live in an AttemptTracker: in memory by default, or in the shared state
+database (PHARMATRUST_STATE_DB_URL), where they survive a restart and are shared by instances.
 """
 
-import threading
-from datetime import datetime, timedelta
+from datetime import timedelta
 from uuid import UUID
 
 from app.audit.log import AuditLog
@@ -19,6 +22,10 @@ from app.contracts.audit import AuditEventType
 from app.contracts.common import LifecycleState
 from app.crypto.clock import Clock
 from app.identity.service import IdentityService, IllegalTransition
+from app.state import AttemptTracker
+from app.state.memory import MemoryAttemptTracker
+
+BIOMETRIC, PIN, PAD = "biometric_refusal", "wrong_pin", "pad_failure"
 
 
 class DegradedPolicy:
@@ -29,40 +36,35 @@ class DegradedPolicy:
         clock: Clock,
         max_attempts: int,
         lockout_seconds: int,
+        tracker: AttemptTracker | None = None,
+        pad_repeat_window_seconds: int = 86_400,
     ):
         self.identity, self.audit, self.clock = identity, audit, clock
         self.max_attempts, self.lockout = max_attempts, timedelta(seconds=lockout_seconds)
-        self._failures: dict[UUID, int] = {}
-        self._pin_failures: dict[UUID, int] = {}
-        self._locked_until: dict[UUID, datetime] = {}
-        self._mutex = threading.Lock()
+        self.tracker = tracker or MemoryAttemptTracker()
+        self.pad_window = timedelta(seconds=pad_repeat_window_seconds)
 
     def is_locked(self, subject_id: UUID) -> bool:
-        with self._mutex:
-            until = self._locked_until.get(subject_id)
-            if until is None:
-                return False
-            if self.clock.now() < until:
-                return True
-            del self._locked_until[subject_id]
+        until = self.tracker.locked_until(str(subject_id))
+        if until is None:
             return False
+        if self.clock.now() < until:
+            return True
+        self.tracker.unlock(str(subject_id))
+        return False
 
     def record(self, subject_id: UUID, outcome) -> None:
         """Called with every biometric decision (outcome.cause is internal)."""
         cause = outcome.cause
         if cause == "accepted":
-            with self._mutex:
-                self._failures.pop(subject_id, None)
+            self.tracker.reset(BIOMETRIC, str(subject_id))
         elif cause == "pad_failed":
-            self.suspend_for_attack(subject_id, "presentation_attack_suspected")
+            self.presentation_attack(subject_id)
         elif cause == "below_threshold":
-            with self._mutex:
-                count = self._failures.get(subject_id, 0) + 1
-                locked = count >= self.max_attempts
-                self._failures[subject_id] = 0 if locked else count
-                if locked:
-                    self._locked_until[subject_id] = self.clock.now() + self.lockout
+            locked = self.tracker.increment(BIOMETRIC, str(subject_id)) >= self.max_attempts
             if locked:
+                self.tracker.reset(BIOMETRIC, str(subject_id))
+                self.tracker.lock(str(subject_id), self.clock.now() + self.lockout)
                 self.audit.append(
                     AuditEventType.AUTH_ATTEMPT,
                     str(subject_id),
@@ -72,16 +74,34 @@ class DegradedPolicy:
                 )
 
     def pin_failure(self, subject_id: UUID) -> None:
-        with self._mutex:
-            count = self._pin_failures.get(subject_id, 0) + 1
-            reached = count >= self.max_attempts
-            self._pin_failures[subject_id] = 0 if reached else count
-        if reached:
+        if self.tracker.increment(PIN, str(subject_id)) >= self.max_attempts:
+            self.tracker.reset(PIN, str(subject_id))
             self.suspend_for_attack(subject_id, "pin_guessing_suspected")
 
     def pin_success(self, subject_id: UUID) -> None:
-        with self._mutex:
-            self._pin_failures.pop(subject_id, None)
+        self.tracker.reset(PIN, str(subject_id))
+
+    def presentation_attack(self, subject_id: UUID) -> None:
+        """First failure: lock + alert. Repeat within the window: suspend + alert."""
+        now = self.clock.now()
+        previous = self.tracker.mark(PAD, str(subject_id), now)
+        self.tracker.reset(BIOMETRIC, str(subject_id))
+        self.tracker.lock(str(subject_id), now + self.lockout)
+        if previous is not None and now - previous <= self.pad_window:
+            self.suspend_for_attack(subject_id, "presentation_attack_suspected")
+            return
+        self.audit.append(
+            AuditEventType.ATTACK_ALERT,
+            "system",
+            "presentation_attack_suspected",
+            subject=str(subject_id),
+            details={"action": "biometric_locked"},
+        )
+
+    def clear_lock(self, subject_id: UUID) -> None:
+        """A sec_admin reactivation (identity checked on site) lifts the biometric lock."""
+        self.tracker.unlock(str(subject_id))
+        self.tracker.reset(BIOMETRIC, str(subject_id))
 
     def suspend_for_attack(self, subject_id: UUID, cause: str) -> None:
         self.audit.append(
