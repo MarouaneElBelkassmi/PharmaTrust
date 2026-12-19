@@ -1,9 +1,10 @@
-"""Biometric error metrics (ISO/IEC 19795-1 style): FAR, FRR, EER, DET, confidence intervals.
+"""Biometric error metrics (ISO/IEC 19795-1 style): FMR, FNMR, FTA, FTE, FAR, FRR, EER, DET.
 
-Convention: a HIGHER score means more similar. FAR(t) = share of impostor scores >= t; FRR(t) =
-share of genuine scores < t. Confidence intervals are Clopper-Pearson on the trial counts, which
-treats trials as independent: with many trials per person this understates the uncertainty, so
-report the number of identities too.
+Convention: a HIGHER score means more similar. FMR(t) = share of impostor scores >= t; FNMR(t) =
+share of genuine scores < t (comparison level). FTA and FTE count captures and people that never
+reach a comparison; FAR and FRR combine them (`system_far_frr`). Confidence intervals are
+Clopper-Pearson on the trial counts, which treats trials as independent: with many trials per
+person this understates the uncertainty, so report the number of identities too.
 """
 
 import math
@@ -14,9 +15,40 @@ from scipy.stats import beta
 
 
 def far_frr_at(genuine, impostor, threshold: float) -> tuple[float, float]:
+    """Error rates over the comparison scores only, i.e. (FMR, FNMR) in ISO/IEC 19795-1 terms."""
     return float(np.mean(np.asarray(impostor) >= threshold)), float(
         np.mean(np.asarray(genuine) < threshold)
     )
+
+
+def fmr_fnmr_at(genuine, impostor, threshold: float) -> tuple[float, float]:
+    """FMR = share of impostor comparisons accepted, FNMR = share of genuine comparisons rejected.
+
+    They describe the comparison algorithm alone: captures that could not be acquired never
+    reach it. `system_far_frr` adds those failures to get the FAR and FRR a user experiences.
+    """
+    return far_frr_at(genuine, impostor, threshold)
+
+
+def failure_rate(failed: int, attempted: int) -> float:
+    """FTA (captures not acquired / capture attempts) or FTE (people without a reference / people)."""  # noqa: E501
+    if attempted <= 0:
+        raise ValueError("a failure rate needs at least one attempt")
+    if not 0 <= failed <= attempted:
+        raise ValueError("failed must be between 0 and attempted")
+    return failed / attempted
+
+
+def system_far_frr(fmr: float, fnmr: float, fta: float) -> tuple[float, float]:
+    """ISO/IEC 19795-1, one attempt per transaction: FAR = FMR(1-FTA), FRR = FTA + FNMR(1-FTA).
+
+    A capture that cannot be acquired is a rejection: it can never let an impostor in, and it
+    always turns a genuine user away.
+    """
+    for name, value in (("fmr", fmr), ("fnmr", fnmr), ("fta", fta)):
+        if not 0.0 <= value <= 1.0:
+            raise ValueError(f"{name} must be a rate between 0 and 1")
+    return fmr * (1 - fta), fta + fnmr * (1 - fta)
 
 
 def eer(genuine, impostor) -> tuple[float, float]:
